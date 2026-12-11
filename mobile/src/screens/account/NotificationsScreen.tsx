@@ -3,7 +3,8 @@ import { useNavigation } from '@react-navigation/native';
 import { formatDateTime, type NotificationItem } from '@labahub/shared';
 import { useEffect } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
-import { Card, EmptyState, ErrorState, LoadingState, Muted } from '../../components/ui';
+import { SkeletonScreen } from '../../components/motion';
+import { Card, EmptyState, ErrorState, Muted } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useMe } from '../../lib/auth';
 import { useQuery } from '../../lib/hooks';
@@ -22,7 +23,7 @@ export function NotificationsScreen() {
     if (unread > 0) void api.post('/me/notifications/read', { all: true }).catch(() => undefined);
   }, [unread]);
 
-  if (q.loading) return <LoadingState />;
+  if (q.loading) return <SkeletonScreen count={4} lines={2} label="Loading notifications" />;
   if (!q.data) return <ErrorState error={q.error} onRetry={() => void q.reload()} />;
 
   return (

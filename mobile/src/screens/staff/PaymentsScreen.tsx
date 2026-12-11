@@ -4,7 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 import { formatDateTime, formatMobile, peso, type OrderStatus, type Payment } from '@labahub/shared';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useDialog } from '../../components/dialogs';
-import { Banner, Button, Card, EmptyState, ErrorState, LoadingState, Muted, Row, StatusBadge } from '../../components/ui';
+import { SkeletonScreen } from '../../components/motion';
+import { Banner, Button, Card, EmptyState, ErrorState, Muted, Row, StatusBadge } from '../../components/ui';
 import { api, newId } from '../../lib/api';
 import { useAction, useQuery } from '../../lib/hooks';
 import { colors, font, space } from '../../theme';
@@ -25,7 +26,7 @@ export function PaymentsScreen() {
     void q.reload({ silent: true });
   });
 
-  if (q.loading) return <LoadingState />;
+  if (q.loading) return <SkeletonScreen count={3} label="Loading payments" />;
   if (!q.data) return <ErrorState error={q.error} onRetry={() => void q.reload()} />;
 
   return (

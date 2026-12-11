@@ -1,6 +1,8 @@
+// Register. Next → Next → Next → Done submits; the Create account button sits in a sticky bar
+// that rides above the keyboard, so it is always visible and tappable.
 import { digitsOnly, validateMobile } from '@labahub/shared';
 import { useState } from 'react';
-import { Banner, Button, Card, Muted, Screen, TextField } from '../../components/ui';
+import { Banner, Card, FormScreen, InputField, Muted, PrimaryButton, useInputChain } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { useAction } from '../../lib/hooks';
 
@@ -26,21 +28,27 @@ export function SignUpScreen() {
   const valid = Object.values(errors).every((e) => !e);
   const show = (k: keyof typeof errors) => (touched[k] ? errors[k] : null);
   const blur = (k: string) => () => setTouched((t) => ({ ...t, [k]: true }));
+  const submit = () => {
+    setTouched({ fullName: true, mobile: true, email: true, password: true });
+    if (valid && !busy) void run();
+  };
+  const chain = useInputChain(submit);
 
   if (confirmEmail) {
     return (
-      <Screen>
+      <FormScreen>
         <Banner tone="success" icon="mail" text="Check your email and tap the confirmation link, then sign in." />
-      </Screen>
+      </FormScreen>
     );
   }
 
   return (
-    <Screen>
+    <FormScreen footer={<PrimaryButton title="Create account" icon="person-add-outline" loading={busy} onPress={submit} style={{ flex: 1 }} />}>
       <Card>
-        <TextField label="Full name" value={fullName} onChangeText={setFullName} onBlur={blur('fullName')} error={show('fullName')}
-          autoComplete="name" textContentType="name" placeholder="Juan Dela Cruz" />
-        <TextField
+        <InputField {...chain(0)} label="Full name" value={fullName} onChangeText={setFullName} onBlur={blur('fullName')} error={show('fullName')}
+          autoComplete="name" textContentType="name" autoCapitalize="words" placeholder="Juan Dela Cruz" />
+        <InputField
+          {...chain(1)}
           label="Mobile number"
           value={mobile}
           onChangeText={(v) => setMobile(v.replace(/[^\d\s-]/g, ''))}
@@ -52,23 +60,13 @@ export function SignUpScreen() {
           textContentType="telephoneNumber"
           maxLength={13}
         />
-        <TextField label="Email" value={email} onChangeText={setEmail} onBlur={blur('email')} error={show('email')}
-          keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
-        <TextField label="Password" value={password} onChangeText={setPassword} onBlur={blur('password')} error={show('password')}
+        <InputField {...chain(2)} label="Email" value={email} onChangeText={setEmail} onBlur={blur('email')} error={show('email')}
+          keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email" textContentType="emailAddress" />
+        <InputField {...chain(3, 'done')} label="Password" value={password} onChangeText={setPassword} onBlur={blur('password')} error={show('password')}
           secureTextEntry autoComplete="new-password" textContentType="newPassword" hint="At least 8 characters" />
         <Muted>New accounts are customer accounts. The shop owner can give staff access later.</Muted>
         {error ? <Banner tone="danger" icon="alert-circle" text={error.message} /> : null}
-        <Button
-          title="Create account"
-          variant="cta"
-          loading={busy}
-          disabled={!valid}
-          onPress={() => {
-            setTouched({ fullName: true, mobile: true, email: true, password: true });
-            if (valid) void run();
-          }}
-        />
       </Card>
-    </Screen>
+    </FormScreen>
   );
 }

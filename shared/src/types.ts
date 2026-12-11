@@ -146,6 +146,8 @@ export interface OrderSummary extends Order {
   summary: string; // e.g. "Wash-Dry-Fold: 6 kg + add-ons"
   machine_code: string | null;
   pending_payments: number;
+  /** 1–5 stars once the customer has rated the order, else null */
+  rating: number | null;
 }
 
 export interface SupplyDeduction {

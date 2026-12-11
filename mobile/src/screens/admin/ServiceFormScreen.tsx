@@ -1,8 +1,14 @@
+// Admin: add or edit a service/add-on, its price and minimum. Price changes ask first and are
+// written to the activity log; they apply to new orders only.
 import { hasAtMostDecimals, peso, type Service, type ServiceUnit } from '@labahub/shared';
 import { useState } from 'react';
+import Animated from 'react-native-reanimated';
 import { useDialog } from '../../components/dialogs';
+import { enter, layout, leave, SkeletonList } from '../../components/motion';
 import { parseQty } from '../../components/ServicePicker';
-import { Banner, Button, Card, ErrorState, LoadingState, Muted, Screen, Segmented, TextField } from '../../components/ui';
+import {
+  Banner, Button, Card, ErrorState, FormScreen, InputField, Muted, PrimaryButton, Screen, Segmented, useInputChain,
+} from '../../components/ui';
 import type { RootScreenProps } from '../../navigation/types';
 import { api, newId } from '../../lib/api';
 import { invalidateCatalog } from '../../lib/catalog';
@@ -12,7 +18,7 @@ export function ServiceFormScreen({ route, navigation }: RootScreenProps<'Servic
   const id = route.params?.id;
   const q = useQuery(() => api.get<Service[]>('/admin/services', { all: true }), [], { enabled: !!id });
   const existing = q.data?.find((x) => x.id === id);
-  if (id && q.loading) return <LoadingState />;
+  if (id && q.loading) return <Screen><SkeletonList count={1} lines={5} label="Loading service" /></Screen>;
   if (id && !existing) return <ErrorState error={q.error} onRetry={() => void q.reload()} />;
   return <ServiceForm key={existing?.id ?? 'new'} existing={existing} onDone={() => navigation.goBack()} />;
 }
@@ -63,29 +69,35 @@ function ServiceForm({ existing, onDone }: { existing?: Service; onDone: () => v
     toast('Service hidden', 'info');
     onDone();
   });
+  const submit = () => { setTouched(true); if (valid) void save.run(); };
+  const chain = useInputChain(submit);
 
   return (
-    <Screen>
+    <FormScreen footer={<PrimaryButton title={existing ? 'Save changes' : 'Add service'} icon="checkmark" loading={save.busy} onPress={submit} style={{ flex: 1 }} />}>
       <Card>
-        <TextField label="Name" value={name} onChangeText={setName} error={touched ? errors.name : null} placeholder="Wash-Dry-Fold" />
+        <InputField {...chain(0)} label="Name" value={name} onChangeText={setName} error={touched ? errors.name : null} placeholder="Wash-Dry-Fold" autoCapitalize="words" />
         {!existing ? (
           <Segmented label="Type" value={kind} onChange={setKind} options={[{ value: 'service', label: 'Service' }, { value: 'addon', label: 'Add-on (per order)' }]} />
         ) : null}
         {kind === 'service' ? (
-          <Segmented label="Priced per" value={effectiveUnit} onChange={setUnit}
-            options={[{ value: 'kg', label: 'kg' }, { value: 'pc', label: 'piece' }, { value: 'pair', label: 'pair' }]} />
+          <Animated.View entering={enter} exiting={leave} layout={layout}>
+            <Segmented label="Priced per" value={effectiveUnit} onChange={setUnit}
+              options={[{ value: 'kg', label: 'kg' }, { value: 'pc', label: 'piece' }, { value: 'pair', label: 'pair' }]} />
+          </Animated.View>
         ) : <Muted>Add-ons are charged once per order.</Muted>}
-        <TextField label="Price (₱)" value={price} onChangeText={(v) => setPrice(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad" error={touched ? errors.price : null} />
+        <InputField {...chain(1)} label="Price (₱)" value={price} onChangeText={(v) => setPrice(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad"
+          error={touched ? errors.price : null} selectTextOnFocus />
         {kind === 'service' ? (
-          <TextField label={`Minimum (${effectiveUnit})`} value={minQty} onChangeText={(v) => setMinQty(v.replace(/[^\d.,]/g, ''))} keyboardType="decimal-pad"
-            error={touched ? errors.min : null} hint="Bills at least this much, e.g. 5 kg minimum" />
+          <Animated.View entering={enter} exiting={leave} layout={layout}>
+            <InputField {...chain(2)} label={`Minimum (${effectiveUnit})`} value={minQty} onChangeText={(v) => setMinQty(v.replace(/[^\d.,]/g, ''))}
+              keyboardType="decimal-pad" error={touched ? errors.min : null} hint="Bills at least this much, e.g. 5 kg minimum" selectTextOnFocus />
+          </Animated.View>
         ) : null}
-        <TextField label="Description (optional)" value={description} onChangeText={setDescription} maxLength={200} />
+        <InputField {...chain(3, 'done')} label="Description (optional)" value={description} onChangeText={setDescription} maxLength={200} />
         {save.error ? <Banner tone="danger" icon="alert-circle" text={save.error.message} /> : null}
-        <Button title={existing ? 'Save' : 'Add service'} variant="cta" loading={save.busy} onPress={() => { setTouched(true); if (valid) void save.run(); }} />
-        {existing?.is_active ? <Button title="Hide from customers" variant="danger" loading={remove.busy} onPress={() => void remove.run()} /> : null}
-        {remove.error ? <Banner tone="danger" text={remove.error.message} /> : null}
       </Card>
-    </Screen>
+      {existing?.is_active ? <Button title="Hide from customers" icon="eye-off-outline" variant="danger" loading={remove.busy} onPress={() => void remove.run()} /> : null}
+      {remove.error ? <Banner tone="danger" text={remove.error.message} /> : null}
+    </FormScreen>
   );
 }

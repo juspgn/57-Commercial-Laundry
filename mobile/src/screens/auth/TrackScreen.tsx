@@ -2,12 +2,15 @@
 // The API returns status and amounts only — no name, phone or full address.
 import { normalizeClaimCode, peso, type Fulfillment, type OrderStatus, type PaymentStatus } from '@labahub/shared';
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { enter } from '../../components/motion';
 import { StatusTimeline } from '../../components/order';
-import { Banner, Button, Card, PaymentBadge, Row, Screen, StatusBadge, TextField } from '../../components/ui';
+import { Banner, Button, Card, FormScreen, InputField, PaymentBadge, Row, StatusBadge, useInputChain } from '../../components/ui';
 import type { RootScreenProps } from '../../navigation/types';
 import { api } from '../../lib/api';
 import { useAction } from '../../lib/hooks';
+import { colors, font, numeric, space } from '../../theme';
 
 interface Tracking {
   claim_code: string;
@@ -33,20 +36,25 @@ export function TrackScreen({ route }: RootScreenProps<'Track'>) {
     if (!normalized) return;
     setResult(await api.get<Tracking>(`/track/${encodeURIComponent(normalized)}`, { last4 }));
   });
+  const ready = !!normalized && last4.length === 4;
+  const chain = useInputChain(() => { if (ready) void run(); });
 
   return (
-    <Screen>
+    <FormScreen>
       <Card>
-        <TextField
+        <InputField
+          {...chain(0)}
           label="Claim code"
           value={code}
           onChangeText={(v) => setCode(v.toUpperCase())}
           placeholder="LND-0142"
           autoCapitalize="characters"
+          autoCorrect={false}
           error={code && !normalized ? 'Claim codes look like LND-0142' : null}
           hint={normalized && normalized !== code ? `We will look up ${normalized}` : undefined}
         />
-        <TextField
+        <InputField
+          {...chain(1, 'search')}
           label="Last 4 digits of your mobile number"
           value={last4}
           onChangeText={(v) => setLast4(v.replace(/\D/g, '').slice(0, 4))}
@@ -55,22 +63,28 @@ export function TrackScreen({ route }: RootScreenProps<'Track'>) {
           placeholder="4567"
         />
         {error ? <Banner tone="danger" icon="alert-circle" text={error.message} /> : null}
-        <Button title="Track order" icon="search" loading={busy} disabled={!normalized || last4.length !== 4} onPress={() => void run()} />
+        <Button title="Track order" icon="search" loading={busy} disabled={!ready} onPress={() => void run()} />
       </Card>
 
       {result ? (
-        <>
+        <Animated.View entering={enter} style={s.result}>
           <Card>
-            <Row label={<Text style={{ fontWeight: '800', fontSize: 20 }}>{result.claim_code}</Text>} value={<StatusBadge status={result.status} />} />
-            <Text>{result.summary}</Text>
-            {result.area ? <Text>{result.fulfillment} · {result.area}</Text> : <Text>{result.fulfillment}</Text>}
+            <Row label={<Text style={s.code}>{result.claim_code}</Text>} value={<StatusBadge status={result.status} />} />
+            <Text style={s.body}>{result.summary}</Text>
+            <Text style={s.body}>{result.area ? `${result.fulfillment} · ${result.area}` : result.fulfillment}</Text>
             <Row label={result.bill_is_final ? 'Total' : 'Estimated total'} value={peso(result.total_amount)} strong />
             <Row label="Payment" value={<PaymentBadge status={result.payment_status} />} />
             {result.balance > 0 ? <Row label="Balance due" value={peso(result.balance)} tone="danger" /> : null}
           </Card>
           <StatusTimeline status={result.status} fulfillment={result.fulfillment} />
-        </>
+        </Animated.View>
       ) : null}
-    </Screen>
+    </FormScreen>
   );
 }
+
+const s = StyleSheet.create({
+  result: { gap: space.md },
+  code: { fontWeight: '800', fontSize: font.xl, color: colors.text, ...numeric },
+  body: { fontSize: font.md, color: colors.text },
+});

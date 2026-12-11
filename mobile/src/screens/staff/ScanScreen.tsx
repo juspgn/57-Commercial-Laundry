@@ -61,6 +61,6 @@ const s = StyleSheet.create({
   cameraBox: { height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: '#000' },
   frame: {
     position: 'absolute', top: space.xxl, bottom: space.xxl, left: '20%', right: '20%',
-    borderWidth: 3, borderColor: colors.ctaBrand, borderRadius: radius.md,
+    borderWidth: 3, borderColor: colors.accent, borderRadius: radius.md,
   },
 });

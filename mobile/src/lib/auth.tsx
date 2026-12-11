@@ -28,6 +28,8 @@ interface AuthValue {
   signIn(email: string, password: string): Promise<void>;
   signUp(input: SignUpInput): Promise<{ needsEmailConfirmation: boolean }>;
   signOut(): Promise<void>;
+  /** Signs in as another account without passing through the sign-in screen (demo role switcher). */
+  switchAccount(email: string, password: string): Promise<void>;
   refreshMe(): Promise<void>;
   retry(): Promise<void>;
 }
@@ -89,7 +91,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [getToken, loadMe, clearLocal]);
 
   useEffect(() => {
-    configureApi({ getToken, onUnauthorized: () => void clearLocal() });
+    configureApi({
+      getToken,
+      // Only a rejection of the token we still hold ends the session. A request that went out
+      // without a token (e.g. during a hot reload) or with a token since replaced by a refresh
+      // or an account switch is just a failed request.
+      onUnauthorized: (sentToken) => {
+        void getToken().then((current) => {
+          if (sentToken && sentToken === current) void clearLocal();
+        });
+      },
+    });
     void boot();
     const sub = supabase?.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') void clearLocal();
@@ -143,13 +155,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await clearLocal();
   }, [clearLocal]);
 
+  const switchAccount = useCallback(async (email: string, password: string) => {
+    // The new token only replaces the old one once the sign-in succeeds; the navigator
+    // resets itself because its screens are keyed by the signed-in user's id.
+    if (pushToken.current) await unregisterPush(pushToken.current).catch(() => undefined);
+    pushToken.current = null;
+    await signIn(email, password);
+  }, [signIn]);
+
   const refreshMe = useCallback(async () => {
     setMe(await api.get<Me>('/me'));
   }, []);
 
   const value = useMemo<AuthValue>(
-    () => ({ status, me, error, signIn, signUp, signOut, refreshMe, retry: boot }),
-    [status, me, error, signIn, signUp, signOut, refreshMe, boot],
+    () => ({ status, me, error, signIn, signUp, signOut, switchAccount, refreshMe, retry: boot }),
+    [status, me, error, signIn, signUp, signOut, switchAccount, refreshMe, boot],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

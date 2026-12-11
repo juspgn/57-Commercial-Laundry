@@ -4,7 +4,7 @@ import type { Queryable } from '../../db/db';
 import { AppError } from '../../errors';
 import { decodeCursor, encodeCursor, escapeLike } from '../../http';
 
-/** One board/list row: the order plus balance, a one-line summary, its machine and pending payments. */
+/** One board/list row: the order plus balance, a one-line summary, its machine, pending payments and rating. */
 const ORDER_ROW = `to_jsonb(o) || jsonb_build_object(
   'balance', greatest(o.total_amount - o.amount_paid, 0),
   'summary', coalesce((select string_agg(i.service_name || ': ' || trim_scale(coalesce(i.actual_qty, i.estimated_qty))::text
@@ -13,7 +13,8 @@ const ORDER_ROW = `to_jsonb(o) || jsonb_build_object(
              || case when exists (select 1 from public.order_items a where a.order_id = o.id and a.kind = 'addon')
                      then ' + add-ons' else '' end,
   'machine_code', (select m.code from public.machines m where m.current_order_id = o.id),
-  'pending_payments', (select count(*) from public.payments p where p.order_id = o.id and p.state = 'Pending'))`;
+  'pending_payments', (select count(*) from public.payments p where p.order_id = o.id and p.state = 'Pending'),
+  'rating', (select f.rating from public.feedback f where f.order_id = o.id))`;
 
 const ISO_US = `to_char(o.created_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`;
 

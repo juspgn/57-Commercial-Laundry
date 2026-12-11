@@ -86,7 +86,7 @@ Every `git push` redeploys automatically.
    npm run db:make-admin -- owner@your-shop.ph
    ```
 3. Sign out and back in to see the Admin tabs. From then on:
-   - **Staff:** they create accounts in the app, and the owner sets their role in **More → Users & roles**.
+   - **Staff:** they create accounts in the app, and the owner sets their role in **Manage → Users & roles**.
    - **Supplies:** they start at 0. Record the opening stock under **Inventory → Restock**.
 
 ## 7. iPhones

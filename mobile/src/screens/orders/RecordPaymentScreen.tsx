@@ -1,15 +1,22 @@
 // Record a payment. Staff: Cash/GCash/Maya, saved as Verified. Customers: GCash/Maya only,
 // saved as Pending until staff verify the reference no. Live checks: wallet number = 11 digits
 // starting with 09; reference no. = 8–13 digits (uniqueness is enforced by the database).
+// Keyboard-safe: Next moves between fields, Done records, and the Record button rides above
+// the keyboard in a sticky bar.
 import { digitsOnly, hasAtMostDecimals, peso, validateMobile, validateReference, type OrderDetail, type PaymentMethod } from '@labahub/shared';
 import { useState } from 'react';
-import { parseQty } from '../../components/ServicePicker';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useDialog } from '../../components/dialogs';
-import { Banner, Button, Card, Muted, Row, Screen, Segmented, TextField } from '../../components/ui';
+import { enter, layout, leave } from '../../components/motion';
+import { AnimatedAmount } from '../../components/order';
+import { parseQty } from '../../components/ServicePicker';
+import { Banner, Card, FormScreen, InputField, Muted, PrimaryButton, Segmented, useInputChain } from '../../components/ui';
 import type { RootScreenProps } from '../../navigation/types';
 import { api } from '../../lib/api';
 import { useMe } from '../../lib/auth';
 import { useAction, useIdempotentKey } from '../../lib/hooks';
+import { colors, font, space } from '../../theme';
 
 export function RecordPaymentScreen({ route, navigation }: RootScreenProps<'RecordPayment'>) {
   const { orderId, claimCode, balance } = route.params;
@@ -21,6 +28,7 @@ export function RecordPaymentScreen({ route, navigation }: RootScreenProps<'Reco
   const [amount, setAmount] = useState(balance.toFixed(2));
   const [wallet, setWallet] = useState(isStaff ? '' : (me.mobile ?? ''));
   const [reference, setReference] = useState('');
+  const [cashReceived, setCashReceived] = useState('');
   const [touched, setTouched] = useState(false);
 
   const isWallet = method !== 'Cash';
@@ -28,11 +36,10 @@ export function RecordPaymentScreen({ route, navigation }: RootScreenProps<'Reco
   const errors = {
     amount: amt === null || amt <= 0 ? 'Enter the amount' : !hasAtMostDecimals(amt, 2) ? 'Use at most 2 decimal places'
       : amt > balance ? `Cannot be more than the ${peso(balance)} balance` : null,
-    wallet: isWallet && (touched || wallet) ? validateMobile(wallet) : null,
-    reference: isWallet && (touched || reference) ? validateReference(reference) : null,
+    wallet: isWallet && (touched || wallet.length >= 11) ? validateMobile(wallet) : null,
+    reference: isWallet && (touched || reference.length >= 8) ? validateReference(reference) : null,
   };
   const valid = !errors.amount && (!isWallet || (!validateMobile(wallet) && !validateReference(reference)));
-  const [cashReceived, setCashReceived] = useState('');
   const received = parseQty(cashReceived);
   const change = method === 'Cash' && amt !== null && received !== null && received >= amt ? received - amt : null;
 
@@ -54,11 +61,19 @@ export function RecordPaymentScreen({ route, navigation }: RootScreenProps<'Reco
     toast(isStaff || !isWallet ? 'Payment recorded' : 'Payment sent for verification');
     navigation.goBack();
   });
+  const record = () => {
+    setTouched(true);
+    if (valid) void submit.run();
+  };
+  const chain = useInputChain(record);
 
   return (
-    <Screen>
-      <Card>
-        <Row label={`Balance for ${claimCode}`} value={peso(balance)} strong />
+    <FormScreen
+      footer={<PrimaryButton title={`Record ${amt && !errors.amount ? peso(amt) : 'payment'}`} icon="cash-outline" loading={submit.busy} onPress={record} style={s.flex} />}
+    >
+      <Card style={s.balance}>
+        <Text style={s.balanceLabel}>Balance for {claimCode}</Text>
+        <AnimatedAmount value={balance} style={s.balanceValue} />
       </Card>
       <Segmented
         label="Payment method"
@@ -67,12 +82,13 @@ export function RecordPaymentScreen({ route, navigation }: RootScreenProps<'Reco
         options={(isStaff ? (['Cash', 'GCash', 'Maya'] as const) : (['GCash', 'Maya'] as const)).map((m) => ({ value: m, label: m }))}
       />
       <Card>
-        <TextField label="Amount (₱)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d.,]/g, ''))}
-          keyboardType="decimal-pad" error={touched ? errors.amount : null} maxLength={9} />
+        <InputField {...chain(0)} label="Amount (₱)" value={amount} onChangeText={(v) => setAmount(v.replace(/[^\d.,]/g, ''))}
+          keyboardType="decimal-pad" error={touched || amount === '' ? errors.amount : amt !== null && amt > balance ? errors.amount : null} maxLength={9} selectTextOnFocus />
         {isWallet ? (
-          <>
+          <Animated.View key="wallet" entering={enter} exiting={leave} layout={layout} style={s.gap}>
             {!isStaff ? <Muted>Send the payment with your {method} app first, then enter the details below.</Muted> : null}
-            <TextField
+            <InputField
+              {...chain(1)}
               label={`${method} number`}
               value={wallet}
               onChangeText={(v) => setWallet(v.replace(/[^\d\s-]/g, ''))}
@@ -82,7 +98,8 @@ export function RecordPaymentScreen({ route, navigation }: RootScreenProps<'Reco
               error={errors.wallet}
               hint="11 digits starting with 09"
             />
-            <TextField
+            <InputField
+              {...chain(2, 'done')}
               label="Reference no."
               value={reference}
               onChangeText={(v) => setReference(v.replace(/[^\d\s-]/g, ''))}
@@ -92,23 +109,34 @@ export function RecordPaymentScreen({ route, navigation }: RootScreenProps<'Reco
               error={errors.reference}
               hint="8 to 13 digits, from the payment receipt"
             />
-          </>
+          </Animated.View>
         ) : (
-          <TextField label="Cash received (optional)" value={cashReceived} onChangeText={(v) => setCashReceived(v.replace(/[^\d.,]/g, ''))}
-            keyboardType="decimal-pad" maxLength={9} hint="Shows the change to give back" />
+          <Animated.View key="cash" entering={enter} exiting={leave} layout={layout} style={s.gap}>
+            <InputField {...chain(1, 'done')} label="Cash received (optional)" value={cashReceived} onChangeText={(v) => setCashReceived(v.replace(/[^\d.,]/g, ''))}
+              keyboardType="decimal-pad" maxLength={9} hint="Shows the change to give back" />
+            {change !== null ? (
+              <Animated.View entering={enter} exiting={leave}>
+                <View style={s.change} accessible accessibilityLabel={`Change to give: ${peso(change)}`}>
+                  <Text style={s.changeLabel}>Change to give</Text>
+                  <AnimatedAmount value={change} style={s.changeValue} />
+                </View>
+              </Animated.View>
+            ) : null}
+          </Animated.View>
         )}
-        {change !== null ? <Banner tone="info" icon="cash" text={`Change to give: ${peso(change)}`} /> : null}
         {submit.error ? <Banner tone="danger" icon="alert-circle" text={submit.error.message} /> : null}
-        <Button
-          title={`Record ${amt ? peso(amt) : 'payment'}`}
-          variant="cta"
-          loading={submit.busy}
-          onPress={() => {
-            setTouched(true);
-            if (valid) void submit.run();
-          }}
-        />
       </Card>
-    </Screen>
+    </FormScreen>
   );
 }
+
+const s = StyleSheet.create({
+  flex: { flex: 1 },
+  gap: { gap: space.md },
+  balance: { alignItems: 'center', gap: space.xs },
+  balanceLabel: { fontSize: font.sm, color: colors.textMuted, fontWeight: '600' },
+  balanceValue: { fontSize: font.hero },
+  change: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: space.md, borderRadius: 12, backgroundColor: colors.successSoft },
+  changeLabel: { fontSize: font.md, fontWeight: '700', color: colors.success },
+  changeValue: { fontSize: font.xl, color: colors.success },
+});

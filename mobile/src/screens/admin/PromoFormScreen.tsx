@@ -1,12 +1,14 @@
+// Admin: create a promo code (percent or peso off, optional minimum, weekday, first order only
+// and usage cap). The Create button rides above the keyboard.
 import { hasAtMostDecimals, PROMO_CODE_RE } from '@labahub/shared';
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useDialog } from '../../components/dialogs';
 import { parseQty } from '../../components/ServicePicker';
-import { Banner, Button, Card, Checkbox, Chip, Muted, Screen, Segmented, TextField } from '../../components/ui';
+import { Banner, Card, Checkbox, Chip, FormScreen, InputField, Muted, PrimaryButton, Segmented, useInputChain } from '../../components/ui';
 import type { RootScreenProps } from '../../navigation/types';
 import { api, newId } from '../../lib/api';
 import { useAction } from '../../lib/hooks';
-import { StyleSheet, View } from 'react-native';
 import { space } from '../../theme';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -42,29 +44,33 @@ export function PromoFormScreen({ navigation }: RootScreenProps<'PromoForm'>) {
     toast(`${code} created`);
     navigation.goBack();
   });
+  const submit = () => { setTouched(true); if (valid) void save.run(); };
+  const chain = useInputChain(submit);
 
   return (
-    <Screen>
+    <FormScreen footer={<PrimaryButton title={code ? `Create ${code}` : 'Create promo'} icon="pricetag-outline" loading={save.busy} onPress={submit} style={{ flex: 1 }} />}>
       <Card>
-        <TextField label="Code" value={code} onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters"
-          error={touched ? errors.code : null} placeholder="RAINY15" maxLength={20} />
+        <InputField {...chain(0)} label="Code" value={code} onChangeText={(t) => setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, ''))} autoCapitalize="characters"
+          autoCorrect={false} error={touched ? errors.code : null} placeholder="RAINY15" maxLength={20} />
         <Segmented label="Discount type" value={kind} onChange={setKind} options={[{ value: 'percent', label: '% off laundry' }, { value: 'fixed', label: '₱ off' }]} />
-        <TextField label={kind === 'percent' ? 'Percent off' : 'Amount off (₱)'} value={value} onChangeText={(t) => setValue(t.replace(/[^\d.,]/g, ''))}
+        <InputField {...chain(1)} label={kind === 'percent' ? 'Percent off' : 'Amount off (₱)'} value={value} onChangeText={(t) => setValue(t.replace(/[^\d.,]/g, ''))}
           keyboardType="decimal-pad" error={touched ? errors.value : null} />
         <Muted>{kind === 'percent' ? 'Applies to the laundry subtotal, not the pickup/delivery fee.' : 'Never more than the laundry subtotal.'}</Muted>
-        <TextField label="Description (optional)" value={note} onChangeText={setNote} placeholder="Rainy-season promo" maxLength={120} />
-        <TextField label="Minimum laundry subtotal (optional, ₱)" value={minSubtotal} onChangeText={(t) => setMinSubtotal(t.replace(/[^\d.,]/g, ''))}
+        <InputField {...chain(2)} label="Description (optional)" value={note} onChangeText={setNote} placeholder="Rainy-season promo" maxLength={120} />
+        <InputField {...chain(3)} label="Minimum laundry subtotal (optional, ₱)" value={minSubtotal} onChangeText={(t) => setMinSubtotal(t.replace(/[^\d.,]/g, ''))}
           keyboardType="decimal-pad" error={errors.min} />
+        <InputField {...chain(4, 'done')} label="Maximum uses (optional)" value={maxUses} onChangeText={(t) => setMaxUses(t.replace(/\D/g, ''))}
+          keyboardType="number-pad" error={errors.uses} />
+      </Card>
+      <Card>
         <Muted>Only on (optional)</Muted>
         <View style={s.wrap}>
           {WEEKDAYS.map((d, i) => <Chip key={d} label={d} selected={weekday === i} onPress={() => setWeekday(weekday === i ? null : i)} />)}
         </View>
         <Checkbox label="First order only" sub="For new customers (needs an account)" checked={firstOrder} onChange={setFirstOrder} />
-        <TextField label="Maximum uses (optional)" value={maxUses} onChangeText={(t) => setMaxUses(t.replace(/\D/g, ''))} keyboardType="number-pad" error={errors.uses} />
-        {save.error ? <Banner tone="danger" icon="alert-circle" text={save.error.message} /> : null}
-        <Button title="Create promo" variant="cta" loading={save.busy} onPress={() => { setTouched(true); if (valid) void save.run(); }} />
       </Card>
-    </Screen>
+      {save.error ? <Banner tone="danger" icon="alert-circle" text={save.error.message} /> : null}
+    </FormScreen>
   );
 }
 

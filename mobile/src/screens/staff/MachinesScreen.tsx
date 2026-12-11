@@ -1,23 +1,28 @@
 // Machines (W1–W4 washers, D1–D3 dryers: assigned/freed automatically by status changes) and
 // supplies (deducted per ~7 kg load when washing starts; low stock = stock ≤ reorder level).
+// Staff "Shop" tab and the owner's "Inventory & machines" screen. Restocking opens a bottom
+// sheet that slides up and stays above the decimal keyboard.
 import { useNavigation } from '@react-navigation/native';
 import { hasAtMostDecimals, type Machine, type Supply } from '@labahub/shared';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDialog } from '../../components/dialogs';
+import { StyleSheet, Text, View } from 'react-native';
+import Animated from 'react-native-reanimated';
+import { BottomSheet, useDialog } from '../../components/dialogs';
+import { layout, PressableScale, SkeletonList } from '../../components/motion';
 import { parseQty } from '../../components/ServicePicker';
-import { Badge, Banner, Button, Card, ErrorState, LoadingState, Muted, Screen, SectionTitle, Segmented, TextField } from '../../components/ui';
+import {
+  Badge, Banner, Button, Card, ErrorState, InputField, Muted, PrimaryButton, Screen, SectionTitle, Segmented, useInputChain,
+} from '../../components/ui';
 import { api, newId } from '../../lib/api';
 import { useMe } from '../../lib/auth';
 import { useAction, useQuery } from '../../lib/hooks';
 import { useRealtime } from '../../lib/supabase';
-import { colors, font, radius, space } from '../../theme';
+import { colors, font, numeric, radius, space } from '../../theme';
 
 const MACHINE_COLORS = {
-  Available: { bg: colors.successSoft, fg: colors.success, icon: '●' },
-  'In Use': { bg: colors.infoSoft, fg: colors.info, icon: '⟳' },
-  Maintenance: { bg: colors.warningSoft, fg: colors.warning, icon: '🔧' },
+  Available: { bg: colors.successSoft, fg: colors.success, border: colors.successAccent, icon: '●' },
+  'In Use': { bg: colors.infoSoft, fg: colors.info, border: colors.info, icon: '⟳' },
+  Maintenance: { bg: colors.dangerSoft, fg: colors.danger, border: colors.dangerAccent, icon: '🔧' },
 } as const;
 
 const fmt = (n: number) => String(Number(n.toFixed(3)));
@@ -39,6 +44,7 @@ export function MachinesScreen() {
       title: `${m.code}: set to ${next}?`,
       message: next === 'Maintenance' ? 'It will not be auto-assigned to new loads until set back to Available.' : 'It can be assigned to new loads again.',
       confirmText: `Set ${next}`,
+      destructive: next === 'Maintenance',
     });
     if (!ok) return;
     await api.patch(`/machines/${m.id}/status`, { status: next }, { idempotencyKey: newId() });
@@ -47,41 +53,48 @@ export function MachinesScreen() {
   });
 
   const lowCount = (supplies.data ?? []).filter((x) => x.is_low_stock).length;
+  const free = (machines.data ?? []).filter((m) => m.status === 'Available').length;
   return (
     <Screen refreshing={machines.refreshing || supplies.refreshing} onRefresh={() => { void machines.reload(); void supplies.reload(); }}>
       <Segmented label="Show" value={tab} onChange={setTab} options={[
-        { value: 'machines', label: 'Machines' },
+        { value: 'machines', label: machines.data ? `Machines · ${free} free` : 'Machines' },
         { value: 'supplies', label: lowCount ? `Supplies · ${lowCount} low` : 'Supplies' },
       ]} />
       {toggle.error ? <Banner tone="danger" icon="alert-circle" text={toggle.error.message} /> : null}
 
       {tab === 'machines' ? (
-        machines.loading ? <LoadingState /> : !machines.data ? <ErrorState error={machines.error} onRetry={() => void machines.reload()} /> : (
-          (['Washer', 'Dryer'] as const).map((type) => (
-            <View key={type} style={{ gap: space.sm }}>
-              <SectionTitle>{type}s</SectionTitle>
-              <View style={s.grid}>
-                {machines.data!.filter((m) => m.type === type).map((m) => {
-                  const c = MACHINE_COLORS[m.status];
-                  return (
-                    <Pressable
-                      key={m.id}
-                      onPress={() => (m.current_order_id ? nav.navigate('OrderDetail', { id: m.current_order_id }) : isAdmin ? void toggle.run(m) : undefined)}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${type} ${m.code}, ${m.status}${m.claim_code ? `, order ${m.claim_code}` : ''}`}
-                      style={[s.machine, { borderColor: c.fg }]}
-                    >
-                      <Text style={s.machineCode}>{m.code}</Text>
-                      <Badge text={m.status} bg={c.bg} fg={c.fg} icon={c.icon} />
-                      <Muted>{m.claim_code ?? `${m.capacity_kg} kg`}</Muted>
-                    </Pressable>
-                  );
-                })}
+        machines.loading ? <SkeletonList count={2} lines={3} label="Loading machines" /> : !machines.data ? <ErrorState error={machines.error} onRetry={() => void machines.reload()} /> : (
+          <>
+            {(['Washer', 'Dryer'] as const).map((type) => (
+              <View key={type} style={s.section}>
+                <SectionTitle>{type}s</SectionTitle>
+                <View style={s.grid}>
+                  {machines.data!.filter((m) => m.type === type).map((m) => {
+                    const c = MACHINE_COLORS[m.status];
+                    const action = m.current_order_id ? 'Opens the order in this machine' : isAdmin ? `Sets it to ${m.status === 'Maintenance' ? 'Available' : 'Maintenance'}` : undefined;
+                    return (
+                      <PressableScale
+                        key={m.id}
+                        disabled={!m.current_order_id && !isAdmin}
+                        onPress={() => (m.current_order_id ? nav.navigate('OrderDetail', { id: m.current_order_id }) : isAdmin ? void toggle.run(m) : undefined)}
+                        accessibilityRole="button"
+                        accessibilityLabel={`${type} ${m.code}, ${m.status}${m.claim_code ? `, order ${m.claim_code}` : ''}`}
+                        accessibilityHint={action}
+                        style={[s.machine, { borderColor: c.border }]}
+                      >
+                        <Text style={s.machineCode}>{m.code}</Text>
+                        <Animated.View layout={layout}><Badge text={m.status} bg={c.bg} fg={c.fg} icon={c.icon} /></Animated.View>
+                        <Muted>{m.claim_code ?? `${m.capacity_kg} kg`}</Muted>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
               </View>
-            </View>
-          ))
+            ))}
+            <Muted>{isAdmin ? 'Tap a free machine to put it under maintenance (or back). Machines in use open their order.' : 'Machines are assigned automatically when an order starts washing or drying.'}</Muted>
+          </>
         )
-      ) : supplies.loading ? <LoadingState /> : !supplies.data ? <ErrorState error={supplies.error} onRetry={() => void supplies.reload()} /> : (
+      ) : supplies.loading ? <SkeletonList count={3} label="Loading supplies" /> : !supplies.data ? <ErrorState error={supplies.error} onRetry={() => void supplies.reload()} /> : (
         <>
           {isAdmin ? <Button title="Add supply item" icon="add" variant="secondary" onPress={() => nav.navigate('SupplyForm')} /> : null}
           {supplies.data.map((x) => (
@@ -97,64 +110,60 @@ export function MachinesScreen() {
               </Muted>
               <View style={s.row}>
                 <Button small title="Restock" icon="add-circle-outline" onPress={() => setRestocking(x)} style={s.flex} />
-                {isAdmin ? <Button small title="Edit" variant="secondary" onPress={() => nav.navigate('SupplyForm', { id: x.id })} style={s.flex} /> : null}
+                {isAdmin ? <Button small title="Edit" icon="create-outline" variant="secondary" onPress={() => nav.navigate('SupplyForm', { id: x.id })} style={s.flex} /> : null}
               </View>
             </Card>
           ))}
         </>
       )}
-      <RestockModal supply={restocking} onClose={() => setRestocking(null)} onDone={(msg) => { setRestocking(null); toast(msg); void supplies.reload({ silent: true }); }} />
+      <RestockSheet supply={restocking} onClose={() => setRestocking(null)} onDone={(msg) => { setRestocking(null); toast(msg); void supplies.reload({ silent: true }); }} />
     </Screen>
   );
 }
 
-function RestockModal({ supply, onClose, onDone }: { supply: Supply | null; onClose: () => void; onDone: (msg: string) => void }) {
-  const insets = useSafeAreaInsets();
+function RestockSheet({ supply, onClose, onDone }: { supply: Supply | null; onClose: () => void; onDone: (msg: string) => void }) {
+  // Keep showing the last item while the sheet slides away.
+  const [shown, setShown] = useState<Supply | null>(supply);
+  if (supply && supply !== shown) setShown(supply);
   const [qty, setQty] = useState('');
   const [note, setNote] = useState('');
   const n = parseQty(qty);
   const error = qty && (n === null || n <= 0 || !hasAtMostDecimals(n, 3)) ? 'Enter a quantity above 0 (up to 3 decimals)' : null;
   const save = useAction(async () => {
-    if (!supply || n === null) return;
-    await api.post(`/supplies/${supply.id}/restock`, { qty: n, note: note.trim() || undefined }, { idempotencyKey: newId() });
+    if (!shown || n === null || error) return;
+    await api.post(`/supplies/${shown.id}/restock`, { qty: n, note: note.trim() || undefined }, { idempotencyKey: newId() });
     setQty('');
     setNote('');
-    onDone(`${supply.name}: +${fmt(n)} ${supply.unit}`);
+    onDone(`${shown.name}: +${fmt(n)} ${shown.unit}`);
   });
+  const chain = useInputChain(() => void save.run());
+  const close = () => { setQty(''); setNote(''); save.setError(null); onClose(); };
   return (
-    <Modal visible={!!supply} transparent animationType="slide" onRequestClose={onClose}>
-      {/* the decimal-pad keyboard must not cover the sheet; the home indicator must not either */}
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.backdrop}>
-        <View style={[s.sheet, { paddingBottom: space.xl + insets.bottom }]} accessibilityViewIsModal>
-          <Text style={s.sheetTitle} accessibilityRole="header">Restock {supply?.name}</Text>
-          <Muted>Current stock: {supply ? `${fmt(supply.stock)} ${supply.unit}` : ''}</Muted>
-          <TextField label={`Quantity added (${supply?.unit ?? ''})`} value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.,]/g, ''))}
-            keyboardType="decimal-pad" error={error} autoFocus maxLength={9} />
-          <TextField label="Note (optional)" value={note} onChangeText={setNote} placeholder="Supplier, receipt no." maxLength={200} />
-          {save.error ? <Banner tone="danger" text={save.error.message} /> : null}
-          <View style={s.row}>
-            <Button title="Cancel" variant="secondary" onPress={onClose} style={s.flex} />
-            <Button title="Add stock" loading={save.busy} disabled={!n || !!error} onPress={() => void save.run()} style={s.flex} />
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <BottomSheet visible={!!supply} onClose={close} title={`Restock ${shown?.name ?? ''}`}>
+      <Muted>Current stock: {shown ? `${fmt(shown.stock)} ${shown.unit}` : ''}</Muted>
+      <InputField {...chain(0)} label={`Quantity added (${shown?.unit ?? ''})`} value={qty} onChangeText={(v) => setQty(v.replace(/[^\d.,]/g, ''))}
+        keyboardType="decimal-pad" error={error} autoFocus maxLength={9} />
+      <InputField {...chain(1, 'done')} label="Note (optional)" value={note} onChangeText={setNote} placeholder="Supplier, receipt no." maxLength={200} />
+      {save.error ? <Banner tone="danger" text={save.error.message} /> : null}
+      <View style={s.row}>
+        <Button title="Cancel" variant="secondary" onPress={close} style={s.flex} />
+        <PrimaryButton title="Add stock" icon="add-circle-outline" loading={save.busy} disabled={!n || !!error} onPress={() => void save.run()} style={s.flex} />
+      </View>
+    </BottomSheet>
   );
 }
 
 const s = StyleSheet.create({
+  section: { gap: space.sm },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   machine: {
     flexBasis: '46%', flexGrow: 1, minHeight: 104, backgroundColor: colors.card, borderRadius: radius.lg, borderWidth: 2,
     padding: space.md, gap: space.xs,
   },
-  machineCode: { fontSize: font.xxl, fontWeight: '800', color: colors.text },
+  machineCode: { fontSize: font.xxl, fontWeight: '800', color: colors.text, ...numeric },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
   name: { fontSize: font.md, fontWeight: '700', color: colors.text, flex: 1 },
-  stock: { fontSize: font.xl, fontWeight: '800', color: colors.text },
-  low: { borderWidth: 2, borderColor: colors.danger },
+  stock: { fontSize: font.xl, fontWeight: '800', color: colors.text, ...numeric },
+  low: { borderWidth: 2, borderColor: colors.dangerAccent },
   flex: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
-  sheet: { backgroundColor: colors.white, borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg, padding: space.xl, gap: space.md },
-  sheetTitle: { fontSize: font.xl, fontWeight: '700', color: colors.text },
 });

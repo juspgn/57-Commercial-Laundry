@@ -1,23 +1,25 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 
-/** Every tab route across the three role-based tab bars (each role mounts its own subset). */
+/**
+ * Every tab route across the three role-based tab bars (each role mounts its own subset):
+ * Customer: Home ("Track"), Book, Account · Staff: Board ("Orders"), Desk ("New / Weigh"), Shop
+ * Admin: Dashboard, Board ("Orders"), Manage, Insights.
+ */
 export type TabParamList = {
   // Customer
   Home: undefined;
   Book: undefined;
-  Rewards: undefined;
+  Account: undefined;
   // Staff + Admin
   Board: { status?: string } | undefined;
-  Counter: undefined;
-  Payments: undefined;
-  Machines: undefined;
+  // Staff
+  Desk: { mode?: 'new' | 'weigh' } | undefined;
+  Shop: undefined;
   // Admin
   Dashboard: undefined;
-  Pricing: undefined;
-  More: undefined;
-  // Everyone
-  Account: undefined;
+  Manage: undefined;
+  Insights: undefined;
 };
 
 export type RootStackParamList = {
@@ -30,7 +32,7 @@ export type RootStackParamList = {
   OrderDetail: { id?: string; code?: string };
   RecordPayment: { orderId: string; claimCode: string; balance: number };
   Weigh: { orderId: string };
-  Feedback: { orderId: string; claimCode: string };
+  Feedback: { orderId: string; claimCode: string; rating?: number };
   Scan: undefined;
   Notifications: undefined;
   AddressForm: { id?: string } | undefined;
@@ -42,6 +44,12 @@ export type RootStackParamList = {
   ActivityLog: undefined;
   Users: undefined;
   Profile: undefined;
+  Payments: undefined;
+  Counter: undefined;
+  Inventory: undefined;
+  Pricing: undefined;
+  Rewards: undefined;
+  OrderHistory: undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

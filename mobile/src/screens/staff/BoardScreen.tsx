@@ -1,12 +1,15 @@
 // Staff order board: search (name, claim code, mobile), status filter chips, and one-tap
 // "Move to …" / "Record payment" on each card. Updates arrive by Realtime or 15 s polling.
+import type { BottomTabScreenProps } from '@react-navigation/bottom-tabs';
 import { useNavigation } from '@react-navigation/native';
 import { ACTIVE_STATUSES, peso, primaryNextStatus, type OrderDetail, type OrderStatus, type OrderSummary } from '@labahub/shared';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, ScrollView, StyleSheet, View } from 'react-native';
 import { useDialog } from '../../components/dialogs';
+import { SkeletonList } from '../../components/motion';
 import { OrderCard } from '../../components/order';
-import { Banner, Button, Chip, EmptyState, ErrorState, LoadingState, TextField } from '../../components/ui';
+import { Banner, Button, Chip, EmptyState, ErrorState, TextField } from '../../components/ui';
+import type { TabParamList } from '../../navigation/types';
 import { api, newId } from '../../lib/api';
 import { useAction, useQuery } from '../../lib/hooks';
 import { useRealtime } from '../../lib/supabase';
@@ -14,11 +17,17 @@ import { colors, space } from '../../theme';
 
 type Filter = 'Active' | OrderStatus | 'Completed';
 const FILTERS: Filter[] = ['Active', 'Booked', 'Received', 'Washing', 'Drying', 'Folding', 'Ready for Pickup', 'Out for Delivery', 'Completed'];
+const isFilter = (v: string | undefined): v is Filter => !!v && (FILTERS as string[]).includes(v);
 
-export function BoardScreen() {
+export function BoardScreen({ route }: BottomTabScreenProps<TabParamList, 'Board'>) {
   const nav = useNavigation();
   const { confirm, toast } = useDialog();
-  const [filter, setFilter] = useState<Filter>('Active');
+  const [filter, setFilter] = useState<Filter>(isFilter(route.params?.status) ? route.params.status : 'Active');
+  // Dashboard tiles open the board on a status ("Ready, unclaimed" → Ready for Pickup).
+  useEffect(() => {
+    const wanted = route.params?.status;
+    if (isFilter(wanted)) setFilter(wanted);
+  }, [route.params?.status]);
   const [search, setSearch] = useState('');
   const [q, setQ] = useState('');
   useEffect(() => {
@@ -57,7 +66,8 @@ export function BoardScreen() {
   return (
     <View style={s.root}>
       <View style={s.top}>
-        <TextField label="Search orders" value={search} onChangeText={setSearch} placeholder="Name, LND-0142 or 0917…" returnKeyType="search" autoCapitalize="none" />
+        <TextField label="Search orders" leftIcon="search" value={search} onChangeText={setSearch} placeholder="Name, LND-0142 or 0917…"
+          returnKeyType="search" autoCapitalize="none" autoCorrect={false} />
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.chips}>
           {FILTERS.map((f) => (
             <Chip key={f} label={f === 'Ready for Pickup' ? 'Ready' : f === 'Out for Delivery' ? 'Out' : f}
@@ -67,11 +77,11 @@ export function BoardScreen() {
         </ScrollView>
         {(pending.data?.length ?? 0) > 0 ? (
           <Button small icon="time-outline" variant="secondary" title={`${pending.data!.length} e-wallet payment(s) to verify`}
-            onPress={() => nav.navigate('Main', { screen: 'Payments' })} />
+            onPress={() => nav.navigate('Payments')} />
         ) : null}
         {move.error ? <Banner tone="danger" icon="alert-circle" text={move.error.message} /> : null}
       </View>
-      {orders.loading ? <LoadingState label="Loading orders…" /> : orders.error && !orders.data ? (
+      {orders.loading ? <View style={s.content}><SkeletonList count={3} label="Loading orders" /></View> : orders.error && !orders.data ? (
         <ErrorState error={orders.error} onRetry={() => void orders.reload()} />
       ) : (
         <FlatList
@@ -80,6 +90,8 @@ export function BoardScreen() {
           contentContainerStyle={s.content}
           refreshing={orders.refreshing}
           onRefresh={() => void orders.reload()}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           ListEmptyComponent={<EmptyState icon="checkmark-done-outline" title={q ? 'No matching orders' : 'Nothing here'} message={q ? 'Try another name, code or number.' : 'Orders in this status will show up here.'} />}
           renderItem={({ item: o }) => {
             const next = primaryNextStatus(o.status, o.fulfillment);
@@ -111,7 +123,7 @@ const s = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.bg },
   top: { padding: space.lg, paddingBottom: space.sm, gap: space.sm },
   chips: { gap: space.sm, paddingVertical: space.xs },
-  content: { paddingHorizontal: space.lg, paddingBottom: space.xxl * 2, gap: space.md },
+  content: { paddingHorizontal: space.lg, paddingBottom: space.xxl + space.lg, gap: space.md },
   actions: { flexDirection: 'row', gap: space.sm },
   flex: { flex: 1 },
 });

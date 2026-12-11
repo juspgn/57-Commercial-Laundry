@@ -4,7 +4,8 @@ import { useNavigation } from '@react-navigation/native';
 import { formatQty, peso, type Promo, type Service } from '@labahub/shared';
 import { StyleSheet, Text, View } from 'react-native';
 import { useDialog } from '../../components/dialogs';
-import { Badge, Banner, Button, Card, ErrorState, LoadingState, Muted, Screen, SectionTitle } from '../../components/ui';
+import { SkeletonScreen } from '../../components/motion';
+import { Badge, Banner, Button, Card, ErrorState, Muted, Screen, SectionTitle } from '../../components/ui';
 import { api, newId } from '../../lib/api';
 import { invalidateCatalog } from '../../lib/catalog';
 import { useAction, useQuery } from '../../lib/hooks';
@@ -24,7 +25,7 @@ export function PricingScreen() {
     void promos.reload({ silent: true });
   });
 
-  if (services.loading || promos.loading) return <LoadingState />;
+  if (services.loading || promos.loading) return <SkeletonScreen count={3} label="Loading prices and promos" />;
   if (!services.data || !promos.data) return <ErrorState error={services.error ?? promos.error} onRetry={() => { void services.reload(); void promos.reload(); }} />;
 
   return (

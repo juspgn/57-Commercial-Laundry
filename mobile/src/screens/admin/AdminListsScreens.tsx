@@ -1,16 +1,20 @@
-// Admin lists: More menu, customers directory, feedback, activity (audit) log, user roles.
+// Owner's Manage hub, customers & loyalty directory, feedback, activity (audit) log, user roles.
 import { useNavigation } from '@react-navigation/native';
 import {
-  formatDateTime, formatMobile, peso, ROLES, type ActivityLog, type CustomerRow, type FeedbackRow, type Page, type Profile, type Role,
+  formatDateTime, formatMobile, peso, ROLES, type ActivityLog, type CustomerRow, type FeedbackRow, type Profile, type Role,
 } from '@labahub/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { DEMO_PASSWORD, DemoRolePicker } from '../../components/DemoRolePicker';
 import { useDialog } from '../../components/dialogs';
-import { Badge, Banner, Button, Card, Chip, EmptyState, ErrorState, Icon, LoadingState, Muted, Row, Screen, TextField, type IconName } from '../../components/ui';
+import { SkeletonList } from '../../components/motion';
+import {
+  Badge, Banner, Button, Card, Chip, EmptyState, ErrorState, MenuCard, MenuRow, Muted, Row, Screen, SectionTitle, TextField,
+} from '../../components/ui';
 import { api, newId, toApiError, type ApiError } from '../../lib/api';
-import { useMe } from '../../lib/auth';
+import { useAuth, useMe } from '../../lib/auth';
 import { useAction, useQuery } from '../../lib/hooks';
-import { colors, font, space } from '../../theme';
+import { colors, font, numeric, space } from '../../theme';
 
 function useDebounced(value: string, ms = 350) {
   const [v, setV] = useState(value);
@@ -21,27 +25,44 @@ function useDebounced(value: string, ms = 350) {
   return v;
 }
 
-// ---------- More (admin tab) ----------
-export function MoreScreen() {
+// ---------- Manage (owner tab) ----------
+export function ManageScreen() {
   const nav = useNavigation();
-  const items: { title: string; icon: IconName; go: () => void }[] = [
-    { title: 'Customers', icon: 'people-outline', go: () => nav.navigate('Customers') },
-    { title: 'Feedback & ratings', icon: 'star-outline', go: () => nav.navigate('FeedbackList') },
-    { title: 'Activity log (audit trail)', icon: 'document-text-outline', go: () => nav.navigate('ActivityLog') },
-    { title: 'Users & roles', icon: 'key-outline', go: () => nav.navigate('Users') },
-    { title: 'Verify e-wallet payments', icon: 'phone-portrait-outline', go: () => nav.navigate('Main', { screen: 'Payments' }) },
-    { title: 'New counter order', icon: 'add-circle-outline', go: () => nav.navigate('Main', { screen: 'Counter' }) },
-    { title: 'My account', icon: 'person-circle-outline', go: () => nav.navigate('Profile') },
-  ];
+  const me = useMe();
+  const { switchAccount } = useAuth();
+  const { toast } = useDialog();
+  const switchTo = useAction(async (email: string, name: string) => {
+    await switchAccount(email, DEMO_PASSWORD);
+    toast(`Signed in as ${name}`, 'info');
+  });
   return (
     <Screen>
-      {items.map((i) => (
-        <Card key={i.title} onPress={i.go} accessibilityLabel={i.title} style={s.menu}>
-          <Icon name={i.icon} size={24} color={colors.primary} />
-          <Text style={s.menuText}>{i.title}</Text>
-          <Icon name="chevron-forward" color={colors.textMuted} />
-        </Card>
-      ))}
+      <SectionTitle>Shop setup</SectionTitle>
+      <MenuCard>
+        <MenuRow icon="pricetags-outline" title="Services, prices & promos" sub="Rates, minimums, add-ons, promo codes" onPress={() => nav.navigate('Pricing')} />
+        <MenuRow icon="cube-outline" title="Inventory & machines" sub="Supplies, restocking, washer/dryer maintenance" onPress={() => nav.navigate('Inventory')} />
+      </MenuCard>
+
+      <SectionTitle>Counter & payments</SectionTitle>
+      <MenuCard>
+        <MenuRow icon="add-circle-outline" title="New counter order" sub="Walk-in weighing and final bill" onPress={() => nav.navigate('Counter')} />
+        <MenuRow icon="phone-portrait-outline" title="Verify e-wallet payments" sub="GCash and Maya references" onPress={() => nav.navigate('Payments')} />
+      </MenuCard>
+
+      <SectionTitle>People & records</SectionTitle>
+      <MenuCard>
+        <MenuRow icon="people-outline" title="Customers & loyalty" sub="Orders, spending and points" onPress={() => nav.navigate('Customers')} />
+        <MenuRow icon="star-outline" title="Feedback & ratings" sub="With the staff who handled each order" onPress={() => nav.navigate('FeedbackList')} />
+        <MenuRow icon="key-outline" title="Users & roles" sub="Give or remove staff access" onPress={() => nav.navigate('Users')} />
+        <MenuRow icon="document-text-outline" title="Activity log" sub="Audit trail of every change" onPress={() => nav.navigate('ActivityLog')} />
+      </MenuCard>
+
+      <SectionTitle>You</SectionTitle>
+      <MenuCard>
+        <MenuRow icon="person-circle-outline" title="My account" sub="Profile, notifications, sign out" onPress={() => nav.navigate('Profile')} />
+      </MenuCard>
+      <DemoRolePicker title="Demo: switch role" currentEmail={me.email} busy={switchTo.busy} onPick={(a) => void switchTo.run(a.email, a.full_name)} />
+      {switchTo.error ? <Banner tone="danger" icon="alert-circle" text={switchTo.error.message} /> : null}
     </Screen>
   );
 }
@@ -59,16 +80,23 @@ export function CustomersScreen() {
       keyExtractor={(c) => c.id}
       refreshing={list.refreshing}
       onRefresh={() => void list.reload()}
-      ListHeaderComponent={<TextField label="Search customers" value={search} onChangeText={setSearch} placeholder="Name, mobile or email" autoCapitalize="none" />}
-      ListEmptyComponent={list.loading ? <LoadingState /> : list.error ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : <EmptyState title="No customers found" />}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
+      ListHeaderComponent={
+        <TextField label="Search customers" leftIcon="search" value={search} onChangeText={setSearch} placeholder="Name, mobile or email"
+          autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
+      }
+      ListEmptyComponent={list.loading ? <SkeletonList count={3} label="Loading customers" /> : list.error ? <ErrorState error={list.error} onRetry={() => void list.reload()} /> : <EmptyState title="No customers found" />}
       renderItem={({ item: c }) => (
         <Card>
-          <Text style={s.title}>{c.full_name}</Text>
+          <View style={s.between}>
+            <Text style={s.title}>{c.full_name}</Text>
+            <Badge text={`${c.points} pts`} bg={colors.accentSoft} fg={colors.accentText} />
+          </View>
           <Muted>{[formatMobile(c.mobile), c.email].filter(Boolean).join(' · ')}</Muted>
           {c.address ? <Muted>{c.address}</Muted> : null}
           <Row label="Orders" value={String(c.total_orders)} />
           <Row label="Total spent" value={peso(c.total_spent)} />
-          <Row label="Points" value={String(c.points)} />
           {c.last_order_at ? <Muted>Last order {formatDateTime(c.last_order_at)}</Muted> : null}
         </Card>
       )}
@@ -80,7 +108,7 @@ export function CustomersScreen() {
 export function FeedbackListScreen() {
   const nav = useNavigation();
   const list = useQuery(() => api.get<FeedbackRow[]>('/admin/feedback'), []);
-  if (list.loading) return <LoadingState />;
+  if (list.loading) return <Screen><SkeletonList count={4} lines={2} label="Loading feedback" /></Screen>;
   if (!list.data) return <ErrorState error={list.error} onRetry={() => void list.reload()} />;
   const avg = list.data.length ? list.data.reduce((a, f) => a + f.rating, 0) / list.data.length : 0;
   return (
@@ -144,17 +172,20 @@ export function ActivityLogScreen() {
       onEndReached={() => { if (cursor && !loading) void load(cursor); }}
       refreshing={false}
       onRefresh={() => void load(null)}
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       ListHeaderComponent={
         <View style={{ gap: space.sm }}>
-          <TextField label="Search the log" value={search} onChangeText={setSearch} placeholder="LND-0142, Ramon, price…" autoCapitalize="none" />
+          <TextField label="Search the log" leftIcon="search" value={search} onChangeText={setSearch} placeholder="LND-0142, Ramon, price…"
+            autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm }}>
             {ENTITIES.map((e) => <Chip key={e} label={e === 'all' ? 'All' : e} selected={entity === e} onPress={() => setEntity(e)} />)}
           </ScrollView>
           {error ? <Banner tone="danger" text={error.message} /> : null}
         </View>
       }
-      ListEmptyComponent={loading ? undefined : <EmptyState icon="document-text-outline" title="No activity found" />}
-      ListFooterComponent={loading ? <ActivityIndicator color={colors.primary} style={{ margin: space.lg }} /> : undefined}
+      ListEmptyComponent={loading ? <SkeletonList count={4} lines={2} label="Loading activity" /> : <EmptyState icon="document-text-outline" title="No activity found" />}
+      ListFooterComponent={loading && rows.length > 0 ? <ActivityIndicator color={colors.primary} style={{ margin: space.lg }} /> : undefined}
       renderItem={({ item: a }) => (
         <Card>
           <View style={s.between}>
@@ -203,7 +234,7 @@ export function UsersScreen() {
           {change.error ? <Banner tone="danger" icon="alert-circle" text={change.error.message} /> : null}
         </View>
       }
-      ListEmptyComponent={list.loading ? <LoadingState /> : <EmptyState title="No users" />}
+      ListEmptyComponent={list.loading ? <SkeletonList count={3} lines={2} label="Loading users" /> : <EmptyState title="No users" />}
       renderItem={({ item: u }) => (
         <Card>
           <View style={s.between}>
@@ -227,12 +258,10 @@ export function UsersScreen() {
 const s = StyleSheet.create({
   list: { flex: 1, backgroundColor: colors.bg },
   content: { padding: space.lg, gap: space.md, paddingBottom: space.xxl * 2 },
-  menu: { flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56 },
-  menuText: { flex: 1, fontSize: font.md, fontWeight: '600', color: colors.text },
   title: { fontSize: font.md, fontWeight: '700', color: colors.text, flexShrink: 1 },
   body: { fontSize: font.md, color: colors.text },
   between: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  stars: { fontSize: font.lg, color: '#B45309' },
+  stars: { fontSize: font.lg, color: colors.warning, ...numeric },
   starsOff: { color: colors.border },
 });

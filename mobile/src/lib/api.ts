@@ -39,10 +39,14 @@ interface RequestOptions {
 }
 
 let tokenGetter: () => Promise<string | null> = async () => null;
-let unauthorizedHandler: (() => void) | null = null;
+let unauthorizedHandler: ((sentToken: string | null) => void) | null = null;
 
-/** Wired once by AuthProvider: where to get the current access token and what to do on 401. */
-export function configureApi(opts: { getToken: () => Promise<string | null>; onUnauthorized: () => void }) {
+/**
+ * Wired once by AuthProvider: where to get the current access token and what to do on 401.
+ * The handler receives the token the rejected request carried, so a 401 for a request sent
+ * without a token, or with one that has since been replaced, does not end the session.
+ */
+export function configureApi(opts: { getToken: () => Promise<string | null>; onUnauthorized: (sentToken: string | null) => void }) {
   tokenGetter = opts.getToken;
   unauthorizedHandler = opts.onUnauthorized;
 }
@@ -85,8 +89,9 @@ async function send<T>(path: string, opts: RequestOptions): Promise<RawResult<T>
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), config.requestTimeoutMs);
     let res: Response;
+    let sentToken: string | null = null;
     try {
-      const token = await tokenGetter();
+      const token = (sentToken = await tokenGetter());
       const headers: Record<string, string> = { Accept: 'application/json', 'X-Request-Id': requestId };
       if (token) headers.Authorization = `Bearer ${token}`;
       if (idempotencyKey) headers['Idempotency-Key'] = idempotencyKey;
@@ -126,7 +131,7 @@ async function send<T>(path: string, opts: RequestOptions): Promise<RawResult<T>
       await sleep(Number.isFinite(retryAfter) && retryAfter > 0 ? Math.min(retryAfter, 10) * 1000 : backoffMs(attempt));
       continue;
     }
-    if (res.status === 401 && unauthorizedHandler && !path.startsWith('/auth/')) unauthorizedHandler();
+    if (res.status === 401 && unauthorizedHandler && !path.startsWith('/auth/')) unauthorizedHandler(sentToken);
     throw new ApiError(
       res.status,
       code,

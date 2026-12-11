@@ -8,7 +8,8 @@ import { useLayoutEffect } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { useDialog } from '../../components/dialogs';
 import { addressLine, BillCard, billFromOrder, ClaimCode, StatusTimeline } from '../../components/order';
-import { Badge, Banner, Button, Card, ErrorState, LoadingState, Muted, Row, Screen, SectionTitle, StatusBadge } from '../../components/ui';
+import { SkeletonScreen } from '../../components/motion';
+import { Badge, Banner, Button, Card, ErrorState, Muted, Row, Screen, SectionTitle, StatusBadge } from '../../components/ui';
 import type { RootScreenProps } from '../../navigation/types';
 import { api } from '../../lib/api';
 import { useMe } from '../../lib/auth';
@@ -82,7 +83,7 @@ export function OrderDetailScreen({ route, navigation }: RootScreenProps<'OrderD
     toast(approve ? 'Payment verified' : 'Payment rejected', approve ? 'success' : 'info');
   });
 
-  if (q.loading && !o) return <LoadingState label="Loading order…" />;
+  if (q.loading && !o) return <SkeletonScreen count={3} lines={4} label="Loading order" />;
   if (!o) return <ErrorState error={q.error} onRetry={() => void q.reload()} />;
 
   const next = primaryNextStatus(o.status, o.fulfillment);

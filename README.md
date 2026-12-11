@@ -22,8 +22,8 @@ Stack:
 | [docs/BLUEPRINT.md](docs/BLUEPRINT.md) | Architecture, data model, business rules and where each one is enforced, and an implementation guide: billing calculator, unpaid-completion guard, machine assignment, load-based supply deduction, audit logger, idempotency, and mobile screen and state structure. |
 | [docs/API_CONTRACT.md](docs/API_CONTRACT.md) | REST endpoints, RBAC matrix, request and response examples, RPC catalogue, error codes. |
 | [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | Putting it online: Supabase, the API on Render, the Android APK from EAS Build, the first Admin, iPhone options. |
-| docs/OPERATIONS.md *(not written yet)* | Environment variables, deployment, network, retry and idempotency handling, RBAC + RLS checklist, backup, restore and seed-reset workflow. |
-| docs/TESTING.md *(not written yet)* | Unit and integration test catalogue, mobile UX/E2E checklist, ISO/IEC 25010 mapping for the defense. |
+| [docs/OPERATIONS.md](docs/OPERATIONS.md) | Environment variables, running modes, network retries and idempotency, RBAC + RLS checklist, backup, restore and seed reset, incident runbook. |
+| [docs/TESTING.md](docs/TESTING.md) | Test catalogue and business-rule map, mobile UX/keyboard/E2E checklist for real phones, palette contrast table, ISO/IEC 25010 mapping (2011 and 2023 names) and a Likert questionnaire for the defense. |
 
 ## Quick start: offline demo (no Supabase account needed)
 
@@ -101,7 +101,7 @@ The sign-in screen lists the demo accounts. Tap one, then tap **Sign in**. The d
      update public.profiles set role = 'Admin'
       where id = (select id from auth.users where email = 'owner@your-shop.ph');
      ```
-   - After that, use **More → Users & roles** in the app.
+   - After that, use **Manage → Users & roles** in the app.
 
 For a local Supabase stack with demo data (`supabase start` + `supabase db reset`), see [docs/OPERATIONS.md](docs/OPERATIONS.md#5-backup-restore-and-seed-reset).
 
@@ -134,11 +134,11 @@ labahub/
 | `npm run typecheck` | `tsc --noEmit` in all three workspaces |
 | `npm run build -w @labahub/api` → `npm start -w @labahub/api` | Production build and start of the API |
 
-## Verification status (Dec 10, 2026)
+## Verification status (Dec 11, 2026)
 
 - **Tests:**
-  - 72 shared unit tests pass.
+  - 84 shared unit tests pass (billing, validation and the 3-step booking rules).
   - 67 API tests pass: 64 integration tests on PGlite and 3 config unit tests.
   - 2 concurrency tests run only against a real PostgreSQL (`TEST_DATABASE_URL`, see [docs/TESTING.md](docs/TESTING.md)). They were not run in this environment.
 - **Type checks:** pass for `shared`, `backend` and `mobile`.
-- **Manual check:** every role's main flows were exercised in the browser preview at 375×812 against the demo API. Native-only features were not run on a device: the camera QR scanner, push notifications and haptics.
+- **Manual check:** every role's main flows were exercised in the browser preview at 375×812 against the demo API. Not yet run on a device for this version: the keyboard checklist, swipe-back, the camera QR scanner and push notifications ([docs/TESTING.md § 5](docs/TESTING.md#5-mobile-ux-keyboard-and-e2e-checklist)).

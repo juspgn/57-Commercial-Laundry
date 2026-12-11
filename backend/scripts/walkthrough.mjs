@@ -134,7 +134,7 @@ async function main() {
   const pointsBefore = me.points_balance;
 
   say('Customer: Maria Santos · Staff: Ramon Bautista · Admin: Teresa Robles');
-  phone('sign in as Maria Santos (Customer) and stay on the Home tab.');
+  phone('sign in as Maria Santos (Customer) and stay on the Track tab.');
   phone('the app refreshes by itself; pull down on a list if a change has not appeared yet.');
   await pause(true);
 
@@ -256,7 +256,7 @@ async function main() {
     const time = new Date(l.created_at).toLocaleTimeString('en-PH', { timeZone: 'Asia/Manila', hour: 'numeric', minute: '2-digit' });
     info(`  ${time}  ${l.summary}`);
   }
-  phone('sign out and sign in as Teresa Robles (Admin) to see the same numbers on the Dashboard and the entries under More → Activity log.');
+  phone('sign out and sign in as Teresa Robles (Admin) to see the same numbers on the Dashboard and the entries under Manage → Activity log.');
 
   say('');
   say(`${c.green}${c.bold}Done.${c.reset} ${order.claim_code} went from booking to completed, and the system refused every rule-breaking step.`);

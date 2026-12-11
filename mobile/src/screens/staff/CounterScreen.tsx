@@ -1,17 +1,22 @@
 // Counter order (staff/admin): find the customer by mobile (so points still accrue) or type a
 // walk-in name, enter the WEIGHED quantities, apply promo/points, and take payment now or later.
 // Walk-in and Delivery Only orders start as Received with a confirmed final bill.
+// Used by the staff "New / Weigh" tab and by the owner's "New counter order" screen.
 import { useNavigation } from '@react-navigation/native';
 import {
   computeBill, digitsOnly, FULFILLMENT_TYPES, maxRedeemablePoints, MOBILE_RE, peso, PROMO_CODE_RE, validateMobile,
   validateReference, type Fulfillment, type OrderDetail, type Quote,
 } from '@labahub/shared';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useDialog } from '../../components/dialogs';
+import { enter, layout, leave } from '../../components/motion';
 import { BillCard, type BillView } from '../../components/order';
 import { readSelection, ServicePicker, type Selection } from '../../components/ServicePicker';
-import { Banner, Button, Card, Chip, ErrorState, LoadingState, Muted, Screen, SectionTitle, Segmented, TextField } from '../../components/ui';
+import {
+  Banner, Button, Card, Chip, ErrorState, FormScreen, InputField, LoadingState, Muted, PrimaryButton, SectionTitle, Segmented, useInputChain,
+} from '../../components/ui';
 import { api, newId } from '../../lib/api';
 import { feeFor, useCatalog } from '../../lib/catalog';
 import { useAction, useIdempotentKey } from '../../lib/hooks';
@@ -21,6 +26,10 @@ interface FoundCustomer { id: string; full_name: string; mobile: string; points_
 type PayNow = 'Later' | 'Cash' | 'GCash' | 'Maya';
 
 export function CounterScreen() {
+  return <CounterForm />;
+}
+
+export function CounterForm({ header }: { header?: ReactNode }) {
   const nav = useNavigation();
   const { confirm, toast } = useDialog();
   const catalog = useCatalog();
@@ -108,9 +117,13 @@ export function CounterScreen() {
     }
     toast(`Order ${order.claim_code} created`);
     setSelection({}); setCustomer(undefined); setMobile(''); setName(''); setPromo(null); setPromoInput(''); setPoints(0);
-    setWallet(''); setReference(''); setShowErrors(false);
+    setAddress({ house_street: '', barangay: '', city: '' }); setWallet(''); setReference(''); setShowErrors(false);
     nav.navigate('OrderDetail', { id: order.id });
   });
+  const create = () => { setShowErrors(true); if (errors.length === 0) void submit.run(); };
+
+  const addressChain = useInputChain();
+  const walletChain = useInputChain(create);
 
   if (catalog.loading) return <LoadingState />;
   if (!settings) return <ErrorState error={catalog.error} onRetry={() => void catalog.reload()} />;
@@ -124,25 +137,33 @@ export function CounterScreen() {
     itemsSubtotal: bill.itemsSubtotal, promoCode: promo?.code ?? null, promoDiscount: bill.promoDiscount,
     pointsRedeemed: usedPoints, pointsDiscount: bill.pointsDiscount, deliveryFee: bill.deliveryFee, total: bill.total,
   };
+  const setAddr = (k: keyof typeof address) => (v: string) => setAddress((a) => ({ ...a, [k]: v }));
 
   return (
-    <Screen>
+    <FormScreen
+      footer={<PrimaryButton title={`Create order · ${peso(bill.total)}`} icon="checkmark-circle-outline" loading={submit.busy} onPress={create} style={s.flex} />}
+    >
+      {header}
       <SectionTitle>Customer</SectionTitle>
       <Card>
         <View style={s.row}>
-          <TextField label="Mobile number" value={mobile} onChangeText={(v) => { setMobile(v.replace(/[^\d\s-]/g, '')); setCustomer(undefined); }}
+          <InputField label="Mobile number" value={mobile} onChangeText={(v) => { setMobile(v.replace(/[^\d\s-]/g, '')); setCustomer(undefined); }}
             keyboardType="phone-pad" placeholder="09171234567" maxLength={13} style={s.flex}
+            returnKeyType="search" onSubmitEditing={() => { if (MOBILE_RE.test(cleanMobile)) void lookup.run(); }}
             error={mobile && validateMobile(mobile) && cleanMobile.length >= 11 ? validateMobile(mobile) : null} />
           <Button title="Find" small variant="secondary" icon="search" loading={lookup.busy} disabled={!MOBILE_RE.test(cleanMobile)}
             onPress={() => void lookup.run()} style={s.inline} />
         </View>
         {customer ? (
-          <Banner tone="success" icon="person-circle" text={`${customer.full_name} · ${customer.points_balance} points`} />
+          <Animated.View entering={enter} exiting={leave}>
+            <Banner tone="success" icon="person-circle" text={`${customer.full_name} · ${customer.points_balance} points`} />
+          </Animated.View>
         ) : (
-          <>
+          <Animated.View entering={enter} exiting={leave} layout={layout} style={s.gap}>
             {customer === null ? <Muted>No account with this number. It will be saved on the order as a walk-in.</Muted> : null}
-            <TextField label="Customer name" value={name} onChangeText={setName} placeholder="Juan Dela Cruz" autoComplete="name" />
-          </>
+            <InputField label="Customer name" value={name} onChangeText={setName} placeholder="Juan Dela Cruz" autoComplete="name"
+              autoCapitalize="words" returnKeyType="done" error={showErrors && name.trim().length < 2 ? 'Required' : null} />
+          </Animated.View>
         )}
       </Card>
 
@@ -150,11 +171,13 @@ export function CounterScreen() {
       <Segmented label="Service type" value={fulfillment} onChange={setFulfillment}
         options={FULFILLMENT_TYPES.map((f) => ({ value: f, label: f, sub: feeFor(settings, f) ? `+${peso(feeFor(settings, f))}` : 'No fee' }))} />
       {fulfillment !== 'Walk-in' ? (
-        <Card>
-          <TextField label="House/unit no. and street" value={address.house_street} onChangeText={(v) => setAddress({ ...address, house_street: v })} />
-          <TextField label="Barangay" value={address.barangay} onChangeText={(v) => setAddress({ ...address, barangay: v })} />
-          <TextField label="City / municipality" value={address.city} onChangeText={(v) => setAddress({ ...address, city: v })} />
-        </Card>
+        <Animated.View entering={enter} exiting={leave} layout={layout}>
+          <Card>
+            <InputField {...addressChain(0)} label="House/unit no. and street" value={address.house_street} onChangeText={setAddr('house_street')} />
+            <InputField {...addressChain(1)} label="Barangay" value={address.barangay} onChangeText={setAddr('barangay')} />
+            <InputField {...addressChain(2, 'done')} label="City / municipality" value={address.city} onChangeText={setAddr('city')} />
+          </Card>
+        </Animated.View>
       ) : null}
 
       <SectionTitle>{mode === 'actual' ? 'Weighed items' : 'Items (estimate; weigh at pickup)'}</SectionTitle>
@@ -165,9 +188,11 @@ export function CounterScreen() {
       <SectionTitle>Promo & points</SectionTitle>
       <Card>
         <View style={s.row}>
-          <TextField label="Promo code" value={promoInput} onChangeText={(v) => { setPromoInput(v.toUpperCase()); setPromoError(null); }}
-            autoCapitalize="characters" error={promoError} style={s.flex} />
-          <Button title={promo ? 'Applied' : 'Apply'} small variant="secondary" loading={applyPromo.busy} onPress={() => void applyPromo.run()} style={s.inline} />
+          <InputField label="Promo code" value={promoInput} onChangeText={(v) => { setPromoInput(v.toUpperCase()); setPromoError(null); }}
+            autoCapitalize="characters" autoCorrect={false} error={promoError} style={s.flex}
+            returnKeyType="done" onSubmitEditing={() => void applyPromo.run()} />
+          <Button title={promo ? 'Applied' : 'Apply'} small variant="secondary" icon={promo ? 'checkmark' : undefined}
+            loading={applyPromo.busy} onPress={() => void applyPromo.run()} style={s.inline} />
         </View>
         {customer && maxPoints > 0 ? (
           <View style={s.wrap}>
@@ -182,26 +207,27 @@ export function CounterScreen() {
       <SectionTitle>Payment</SectionTitle>
       <Segmented label="Payment" value={payNow} onChange={setPayNow} options={(['Cash', 'GCash', 'Maya', 'Later'] as const).map((p) => ({ value: p, label: p === 'Later' ? 'Pay later' : p }))} />
       {isWallet ? (
-        <Card>
-          <TextField label={`${payNow} number`} value={wallet} onChangeText={(v) => setWallet(v.replace(/[^\d\s-]/g, ''))} keyboardType="phone-pad"
-            maxLength={13} error={wallet ? validateMobile(wallet) : null} hint="11 digits starting with 09" />
-          <TextField label="Reference no." value={reference} onChangeText={(v) => setReference(v.replace(/[^\d\s-]/g, ''))} keyboardType="number-pad"
-            maxLength={16} error={reference ? validateReference(reference) : null} hint="8 to 13 digits" />
-        </Card>
+        <Animated.View entering={enter} exiting={leave} layout={layout}>
+          <Card>
+            <InputField {...walletChain(0)} label={`${payNow} number`} value={wallet} onChangeText={(v) => setWallet(v.replace(/[^\d\s-]/g, ''))}
+              keyboardType="phone-pad" maxLength={13} error={wallet ? validateMobile(wallet) : null} hint="11 digits starting with 09" />
+            <InputField {...walletChain(1, 'done')} label="Reference no." value={reference} onChangeText={(v) => setReference(v.replace(/[^\d\s-]/g, ''))}
+              keyboardType="number-pad" maxLength={16} error={reference ? validateReference(reference) : null} hint="8 to 13 digits" />
+          </Card>
+        </Animated.View>
       ) : null}
 
       {picked.lines.length > 0 ? <BillCard bill={billView} preview note="Pickup orders are weighed at pickup; the bill is confirmed then." /> : null}
       {showErrors && errors.length > 0 ? <Banner tone="danger" icon="alert-circle" text={errors.join(' ')} /> : null}
       {submit.error ? <Banner tone="danger" icon="alert-circle" text={submit.error.message} /> : null}
-      <Button title={`Create order · ${peso(bill.total)}`} variant="cta" loading={submit.busy}
-        onPress={() => { setShowErrors(true); if (errors.length === 0) void submit.run(); }} />
-    </Screen>
+    </FormScreen>
   );
 }
 
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: space.sm },
   wrap: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
+  gap: { gap: space.md },
   flex: { flex: 1 },
   inline: { marginTop: 22 },
 });

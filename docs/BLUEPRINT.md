@@ -206,7 +206,7 @@ for each active supply with use_per_load > 0, locked in id order (no deadlocks):
 - **Not logged:** a user's own saved addresses, notification read receipts and push device tokens. These are personal settings with no effect on orders, money or stock.
 - Each row stores the actor's **name and role at that moment**, a readable sentence such as "Ramon Bautista moved LND-0160 from Received to Washing", and structured `details`, for example the before and after values and the supply deductions.
 - `activity_logs_immutable` rejects UPDATE and DELETE for everyone (IT-A01).
-- Admins read the log in **More → Activity log** (filter by entity, search, cursor paging); the dashboard shows the latest entries.
+- Admins read the log in **Manage → Activity log** (filter by entity, search, cursor paging); the dashboard shows the latest entries.
 
 ### 5.6 Idempotency and retries
 
@@ -234,23 +234,32 @@ mobile/src
 │  ├─ supabase.ts              client + useRealtime(table, filter) for live updates
 │  ├─ push(.native).ts         Expo push registration, tap → order screen
 │  └─ catalog.ts               cached settings + price list
-├─ components/                 ui.tsx (Button ≥ 48 pt, TextField with inline errors, badges with text + icon,
-│                              Loading/Empty/Error states, Banner), dialogs.tsx (confirm + toast),
-│                              order.tsx (OrderCard, BillCard, StatusTimeline, ClaimCode QR), ServicePicker
+├─ components/
+│  ├─ ui.tsx                   ScreenContainer / FormScreen (SafeArea + KeyboardAvoidingView + scroll-to-focused),
+│  │                           StickyActionBar, PrimaryButton (≥ 48 pt, press-scale), InputField + useInputChain
+│  │                           (Next/Done chaining), ChoiceCard, MenuCard, badges with text + icon, Empty/Error states
+│  ├─ motion.tsx               Reanimated presets (180–320 ms): PressableScale, AnimatedStepWrapper, ProgressBar,
+│  │                           GrowBar/GrowColumn charts, Skeleton loaders
+│  ├─ dialogs.tsx              animated confirm dialog, toast, keyboard-safe BottomSheet
+│  ├─ order.tsx                OrderCard, BillCard + AnimatedAmount, StatusTimeline, ClaimCode QR
+│  ├─ ServicePicker.tsx        services with minimum notes and quantity inputs (Book, Counter)
+│  └─ DemoRolePicker.tsx       one-tap demo accounts (demo mode only)
 └─ screens/
    ├─ auth/       SignIn, SignUp, Track (claim code + last 4 digits, no login)
-   ├─ customer/   Home (active orders, find by code), Book, Points, Feedback
+   ├─ customer/   Home (Track tab), Book (3 animated steps), OrderHistory, Rewards, Feedback
    ├─ orders/     OrderDetail (role-aware actions), RecordPayment
-   ├─ staff/      Board, Counter (new order), Weigh, Payments (verify), Machines & supplies, Scan (QR)
-   ├─ admin/      Dashboard, Pricing, Service/Promo/Supply forms, More → Customers, Feedback, Activity log, Users
+   ├─ staff/      Board, Desk (New walk-in | To weigh), Counter, Weigh, Payments (verify), Machines & supplies, Scan (QR)
+   ├─ admin/      Dashboard, Insights, Manage, Pricing, Service/Promo/Supply forms, Customers, Feedback, Activity log, Users
    └─ account/    Account, Address form, Notifications
 ```
 
 | Role | Bottom tabs |
 |---|---|
-| Customer | Home · Book · Points · Account |
-| Staff | Orders · New order · Payments · Machines · Account |
-| Admin | Dashboard · Orders · Inventory · Pricing · More |
+| Customer | Track · Book · Account |
+| Staff | Orders · New / Weigh · Shop (machines and supplies) |
+| Admin | Dashboard · Orders · Manage · Insights |
+
+Staff and Admin open their profile from the header. Stacked screens slide in from the right and support swipe-back; booking steps slide horizontally.
 
 **State:**
 
@@ -267,5 +276,6 @@ mobile/src
 - Estimated vs Confirmed Final Bill labels.
 - Claim code shown large with a QR code.
 - Status timeline.
-- Every list has loading, empty and error/offline states.
-- The keyboard never covers inputs or sheets.
+- Every list has skeleton-loading, empty and error/offline states.
+- The keyboard never covers inputs, sticky action bars or sheets (checklist: [TESTING.md § 5.1](TESTING.md#51-keyboard-safety)).
+- Motion stays within 180–320 ms and is skipped when the phone's Reduce-motion setting is on.

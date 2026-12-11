@@ -2,7 +2,8 @@
 // at booking, returned when a booking is cancelled).
 import { formatDateTime, peso, type LoyaltyEntry } from '@labahub/shared';
 import { StyleSheet, Text, View } from 'react-native';
-import { Card, EmptyState, ErrorState, LoadingState, Muted, Row, Screen, SectionTitle } from '../../components/ui';
+import { ProgressBar, SkeletonList } from '../../components/motion';
+import { Card, EmptyState, ErrorState, Muted, Row, Screen, SectionTitle } from '../../components/ui';
 import { api } from '../../lib/api';
 import { useCatalog } from '../../lib/catalog';
 import { useQuery } from '../../lib/hooks';
@@ -19,7 +20,7 @@ export function RewardsScreen() {
   const value = settings?.redeem_block_value ?? 50;
   const per = settings?.peso_per_point ?? 50;
 
-  if (q.loading) return <LoadingState label="Loading your points…" />;
+  if (q.loading) return <Screen><SkeletonList count={2} label="Loading your points" /></Screen>;
   if (!q.data) return <ErrorState error={q.error} onRetry={() => void q.reload()} />;
   const { balance, entries } = q.data;
   const progress = Math.min((balance % block) / block, 1);
@@ -31,7 +32,7 @@ export function RewardsScreen() {
         <Text style={s.heroLabel}>Your points</Text>
         <Text style={s.heroValue}>{balance}</Text>
         <Text style={s.heroSub}>{worth > 0 ? `Worth ${peso(worth)} off your next order` : `${block - (balance % block)} more points to get ${peso(value)} off`}</Text>
-        <View style={s.bar}><View style={[s.barFill, { width: `${progress * 100}%` }]} /></View>
+        <ProgressBar value={progress} height={10} color={colors.accent} track="rgba(255, 255, 255, 0.3)" label="Progress to your next reward" />
       </View>
       <Card>
         <Row label="Earn" value={`1 pt per ${peso(per)} spent`} />
@@ -60,11 +61,9 @@ export function RewardsScreen() {
 
 const s = StyleSheet.create({
   hero: { backgroundColor: colors.primary, borderRadius: radius.lg, padding: space.xl, gap: space.xs },
-  heroLabel: { color: '#DBEAFE', fontSize: font.md, fontWeight: '600' },
-  heroValue: { color: colors.white, fontSize: 44, fontWeight: '800' },
-  heroSub: { color: colors.white, fontSize: font.md },
-  bar: { height: 10, backgroundColor: 'rgba(255,255,255,0.25)', borderRadius: 5, overflow: 'hidden', marginTop: space.sm },
-  barFill: { height: 10, backgroundColor: colors.ctaBrand },
+  heroLabel: { color: colors.primaryTint, fontSize: font.md, fontWeight: '600' },
+  heroValue: { color: colors.white, fontSize: 44, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  heroSub: { color: colors.white, fontSize: font.md, marginBottom: space.sm },
   entry: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderBottomWidth: 1, borderBottomColor: colors.divider },
   entryTitle: { fontSize: font.md, color: colors.text, fontWeight: '600' },
   pts: { fontSize: font.lg, fontWeight: '800' },
