@@ -1,5 +1,5 @@
 -- =============================================================================
--- LabaHub · Migration 5 · Reference data every shop starts with
+-- 57 Commercial Laundry · Migration 5 · Reference data every shop starts with
 -- The price list, promo codes and machines from the shop's business rules, and the supply
 -- items with their reorder levels and per-load usage. This is configuration, not demo
 -- data, so it ships with `supabase db push` to production; the demo users and orders stay

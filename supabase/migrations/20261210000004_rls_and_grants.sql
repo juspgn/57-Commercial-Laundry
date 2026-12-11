@@ -1,5 +1,5 @@
 -- =============================================================================
--- LabaHub · Migration 4 · Row-Level Security, grants, realtime
+-- 57 Commercial Laundry · Migration 4 · Row-Level Security, grants, realtime
 -- Security model
 --   • Mobile app → Supabase directly: sign-in, READS of rows the user may see (RLS),
 --     realtime on own orders/notifications, a few owner-only writes (addresses,

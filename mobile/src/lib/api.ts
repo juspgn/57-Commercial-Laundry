@@ -1,4 +1,4 @@
-// REST client for the LabaHub API.
+// REST client for the 57 Commercial Laundry API.
 // - Adds the bearer token, a request id and (for writes) an Idempotency-Key.
 // - Times out slow requests and retries network blips / 5xx / 429 with exponential backoff.
 //   Writes are retried with the SAME Idempotency-Key, so the server runs them at most once
@@ -111,7 +111,7 @@ async function send<T>(path: string, opts: RequestOptions): Promise<RawResult<T>
       }
       throw timedOut
         ? new ApiError(0, 'TIMEOUT', 'The server took too long to answer. Check your connection and try again.')
-        : new ApiError(0, 'NETWORK_ERROR', 'Cannot reach LabaHub. Check your mobile data or Wi-Fi and try again.');
+        : new ApiError(0, 'NETWORK_ERROR', 'Cannot reach 57 Commercial Laundry. Check your mobile data or Wi-Fi and try again.');
     }
     clearTimeout(timer);
 

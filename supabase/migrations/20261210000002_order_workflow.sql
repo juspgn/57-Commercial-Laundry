@@ -1,5 +1,5 @@
 -- =============================================================================
--- LabaHub · Migration 2 · Billing + order workflow RPCs
+-- 57 Commercial Laundry · Migration 2 · Billing + order workflow RPCs
 -- Every RPC runs as ONE transaction (a PostgreSQL function call is atomic) and
 -- takes row locks (SELECT … FOR UPDATE) before reading state it will change.
 -- Errors: RAISE EXCEPTION '<ERROR_CODE>' USING DETAIL = '<human message>'.

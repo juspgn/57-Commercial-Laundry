@@ -1,4 +1,4 @@
-# LabaHub testing guide
+# 57 Commercial Laundry testing guide
 
 What is tested, how to run it, the manual checks for phones, and how the evidence maps to ISO/IEC 25010 for the capstone defense.
 
@@ -215,7 +215,7 @@ The spec's orange `#F97316` (2.80:1 on white) and emerald `#16A34A` (3.30:1) are
 
 ISO/IEC 25010:2011 is the version most capstone rubrics cite. The 2023 revision renamed some characteristics; both names are given so either rubric can be used.
 
-| 2011 characteristic | 2023 name | Sub-characteristics | Evidence in LabaHub |
+| 2011 characteristic | 2023 name | Sub-characteristics | Evidence in 57 Commercial Laundry |
 |---|---|---|---|
 | Functional suitability | Functional suitability | Completeness, correctness, appropriateness | Every proposal workflow is implemented for Customer, Staff and Admin. Billing matches the proposal's Figures 1 and 3 to the centavo (UT-B01/B02, IT-P01). Full workflows IT-W01 – W04. |
 | Performance efficiency | Performance efficiency | Time behavior, resource utilization, capacity | Lists are paginated; the board polls every 15 s, not continuously; animations run on the UI thread (Reanimated). **Measure for the manuscript:** time from tap to result for Book, Weigh and Complete on a mid-range Android phone over mobile data (stopwatch, 10 trials, report the mean). |

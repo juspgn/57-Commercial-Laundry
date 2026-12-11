@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "LabaHub",
+    "name": "57 Commercial Laundry",
     "slug": "labahub",
     "scheme": "labahub",
     "version": "1.0.0",
@@ -29,7 +29,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "LabaHub uses the camera to scan the QR claim code on laundry tickets.",
+          "cameraPermission": "57 Commercial Laundry uses the camera to scan the QR claim code on laundry tickets.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }

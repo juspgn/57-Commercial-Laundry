@@ -1,6 +1,6 @@
-# LabaHub Engineering Blueprint
+# 57 Commercial Laundry Engineering Blueprint
 
-This document explains how LabaHub is built and why. Each section links to the code that implements it, so the blueprint and the system cannot drift apart silently: the tests in [TESTING.md](TESTING.md) check every rule listed here.
+This document explains how 57 Commercial Laundry is built and why. Each section links to the code that implements it, so the blueprint and the system cannot drift apart silently: the tests in [TESTING.md](TESTING.md) check every rule listed here.
 
 ## 1. Architecture
 

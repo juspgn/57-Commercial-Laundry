@@ -125,7 +125,7 @@ function CustomerTabs() {
   const options = useTabOptions();
   return (
     <Tab.Navigator screenOptions={options}>
-      <Tab.Screen name="Home" component={HomeScreen} options={{ title: 'LabaHub', tabBarLabel: 'Track', headerRight: () => <HeaderActions /> }} />
+      <Tab.Screen name="Home" component={HomeScreen} options={{ title: '57 Commercial Laundry', tabBarLabel: 'Track', headerRight: () => <HeaderActions /> }} />
       <Tab.Screen name="Book" component={BookScreen} options={{ title: 'Book laundry', tabBarLabel: 'Book' }} />
       <Tab.Screen name="Account" component={AccountScreen} options={{ title: 'My account', tabBarLabel: 'Account', headerRight: () => <HeaderActions /> }} />
     </Tab.Navigator>
@@ -167,7 +167,7 @@ const stackOptions: NativeStackNavigationOptions = {
 
 export function RootNavigator() {
   const { status, me, error, retry } = useAuth();
-  if (status === 'loading') return <LoadingState label="Starting LabaHub…" />;
+  if (status === 'loading') return <LoadingState label="Starting 57 Commercial Laundry…" />;
   if (status === 'offline') return <ErrorState error={error} onRetry={() => void retry()} />;
 
   return (

@@ -2,7 +2,7 @@
   "name": "@labahub/mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "LabaHub mobile app (Expo, React Native, TypeScript) for customers, staff and the shop owner",
+  "description": "57 Commercial Laundry mobile app (Expo, React Native, TypeScript) for customers, staff and the shop owner",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",

@@ -55,7 +55,7 @@ async function makeAdmin(email) {
     [email],
   );
   const p = rows[0];
-  if (!p) throw new Error(`No LabaHub account with the email ${email}. Sign up in the app first.`);
+  if (!p) throw new Error(`No 57 Commercial Laundry account with the email ${email}. Sign up in the app first.`);
   if (p.role === 'Admin') {
     console.log(`${p.full_name} is already an Admin.`);
     return;
@@ -113,7 +113,7 @@ async function migrate() {
       throw new Error(`${f}: ${err.message}${err.position ? ` (at character ${err.position})` : ''}`);
     }
   }
-  console.log('Done. The database now has the LabaHub schema, price list, promo codes, machines and supply items.');
+  console.log('Done. The database now has the 57 Commercial Laundry schema, price list, promo codes, machines and supply items.');
 }
 
 try {

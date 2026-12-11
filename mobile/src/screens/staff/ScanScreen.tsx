@@ -17,7 +17,7 @@ export function ScanScreen({ navigation }: RootScreenProps<'Scan'>) {
   const open = (value: string) => {
     const normalized = normalizeClaimCode(value);
     if (!normalized) {
-      setBad(`"${value.slice(0, 30)}" is not a LabaHub claim code`);
+      setBad(`"${value.slice(0, 30)}" is not a 57 Commercial Laundry claim code`);
       return;
     }
     if (handled.current) return;

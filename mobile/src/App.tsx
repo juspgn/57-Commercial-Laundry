@@ -33,7 +33,7 @@ export default function App() {
             <NavigationContainer
               ref={navigationRef}
               theme={theme}
-              documentTitle={{ formatter: (o, r) => { const t = o?.title ?? r?.name; return t && t !== 'LabaHub' ? `${t} · LabaHub` : 'LabaHub'; } }}
+              documentTitle={{ formatter: (o, r) => { const t = o?.title ?? r?.name; return t && t !== '57 Commercial Laundry' ? `${t} · 57 Commercial Laundry` : '57 Commercial Laundry'; } }}
             >
               <RootNavigator />
             </NavigationContainer>

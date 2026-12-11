@@ -1,6 +1,6 @@
-# LabaHub — Mobile-Based Laundry Shop Management System
+# 57 Commercial Laundry — Mobile-Based Laundry Shop Management System
 
-LabaHub runs a single-branch Philippine laundry shop from a phone. It has three roles:
+This app runs **57 Commercial Laundry**, a single-branch Philippine laundry shop, from a phone. It has three roles:
 
 | Role | What they do in the app |
 |---|---|

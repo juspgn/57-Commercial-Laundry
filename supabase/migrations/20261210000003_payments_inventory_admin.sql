@@ -1,5 +1,5 @@
 -- =============================================================================
--- LabaHub · Migration 3 · Payments, machines, inventory, catalog admin, feedback,
+-- 57 Commercial Laundry · Migration 3 · Payments, machines, inventory, catalog admin, feedback,
 -- profiles and dashboard RPCs. Same conventions as migration 2.
 -- =============================================================================
 

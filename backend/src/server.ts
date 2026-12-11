@@ -27,7 +27,7 @@ const verifier = demoAuth ? demoAuth.verifier : createSupabaseVerifier(config);
 const app = createApp({ db, verifier, config, logger, demoAuth });
 
 const server = app.listen(config.PORT, () => {
-  logger.info({ port: config.PORT, auth: config.AUTH_MODE }, 'LabaHub API listening');
+  logger.info({ port: config.PORT, auth: config.AUTH_MODE }, '57 Commercial Laundry API listening');
 });
 const stopPush = config.PUSH_ENABLED ? startPushWorker(db, logger, config.EXPO_ACCESS_TOKEN) : () => undefined;
 

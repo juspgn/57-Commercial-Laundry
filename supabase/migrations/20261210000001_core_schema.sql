@@ -1,5 +1,5 @@
 -- =============================================================================
--- LabaHub · Migration 1 of 3 · Core schema (types, tables, constraints, indexes)
+-- 57 Commercial Laundry · Migration 1 of 3 · Core schema (types, tables, constraints, indexes)
 -- Target: Supabase (PostgreSQL 15+). Money = NUMERIC(10,2) pesos. Time = TIMESTAMPTZ.
 -- Business-rule functions/RPCs live in migration 2; RLS + grants in migration 3.
 -- =============================================================================
@@ -40,7 +40,7 @@ $$;
 -- ---------- Shop settings (single row) ---------------------------------------
 create table public.shop_settings (
   id                   boolean primary key default true check (id),
-  shop_name            text          not null default 'LabaHub Laundry',
+  shop_name            text          not null default '57 Commercial Laundry',
   fee_walk_in          numeric(10,2) not null default 0  check (fee_walk_in >= 0),
   fee_pickup_delivery  numeric(10,2) not null default 50 check (fee_pickup_delivery >= 0),
   fee_delivery_only    numeric(10,2) not null default 30 check (fee_delivery_only >= 0),

@@ -1,4 +1,4 @@
-# LabaHub REST API and RPC contract
+# 57 Commercial Laundry REST API and RPC contract
 
 Base URL: `https://<api-host>/api/v1` (local: `http://localhost:4000/api/v1`).
 Source of truth:

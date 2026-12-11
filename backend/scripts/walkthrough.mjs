@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// LabaHub order walkthrough: plays the Customer, Staff and Admin through one complete
+// 57 Commercial Laundry order walkthrough: plays the Customer, Staff and Admin through one complete
 // Pickup & Delivery order against the running API, pausing after every step so you can
 // watch the change on a phone or in the browser (signed in as Maria Santos, Customer).
 //
@@ -122,7 +122,7 @@ function manilaDate(daysAhead) {
 }
 
 async function main() {
-  say(`${c.bold}LabaHub order walkthrough${c.reset}  ${c.dim}(${API})${c.reset}`);
+  say(`${c.bold}57 Commercial Laundry order walkthrough${c.reset}  ${c.dim}(${API})${c.reset}`);
   await get(null, '/health');
   const [maria, ramon, teresa] = await Promise.all([
     login('maria.santos@labahub.test'), login('ramon@labahub.test'), login('owner@labahub.test'),

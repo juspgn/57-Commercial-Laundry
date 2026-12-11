@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "LabaHub REST API: JWT auth, RBAC, validation, idempotency; business writes via PostgreSQL RPCs",
+  "description": "57 Commercial Laundry REST API: JWT auth, RBAC, validation, idempotency; business writes via PostgreSQL RPCs",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "demo": "tsx src/demo-server.ts",

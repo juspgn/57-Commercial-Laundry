@@ -18,6 +18,6 @@ const demoAuth = createDemoAuth(config.DEMO_JWT_SECRET);
 const app = createApp({ db, verifier: demoAuth.verifier, config, logger, demoAuth });
 
 app.listen(config.PORT, () => {
-  logger.info(`LabaHub demo API ready on http://localhost:${config.PORT}/api/v1 (${Date.now() - started} ms)`);
+  logger.info(`57 Commercial Laundry demo API ready on http://localhost:${config.PORT}/api/v1 (${Date.now() - started} ms)`);
   logger.info(`Demo logins: owner@labahub.test · ramon@labahub.test · maria.santos@labahub.test — password ${DEMO_PASSWORD}`);
 });

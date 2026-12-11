@@ -8,7 +8,7 @@ const wdf = (qty: number): BillLineInput => ({ kind: 'service', unitPrice: 35, m
 const ironing = (qty: number): BillLineInput => ({ kind: 'service', unitPrice: 15, minQty: 1, qty });
 const conditioner: BillLineInput = { kind: 'addon', unitPrice: 20, minQty: 0, qty: 1 };
 
-describe('computeBill — examples from the LabaHub proposal', () => {
+describe('computeBill — examples from the 57 Commercial Laundry proposal', () => {
   it('UT-B01 Figure 1: 8 kg Wash-Dry-Fold, pickup & delivery, SUKI10 → ₱302.00', () => {
     const bill = computeBill({ lines: [wdf(8)], deliveryFee: 50, promo: { kind: 'percent', value: 10 } });
     expect(bill).toMatchObject({ itemsSubtotal: 280, promoDiscount: 28, deliveryFee: 50, total: 302 });

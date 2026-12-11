@@ -37,7 +37,7 @@ export function SignInScreen() {
         <Animated.View layout={layout} style={[styles.logoBadge, keyboard && styles.logoBadgeCompact]}>
           <Text style={[styles.logoEmoji, keyboard && styles.logoEmojiCompact]} accessibilityElementsHidden importantForAccessibility="no">🧺</Text>
         </Animated.View>
-        <Animated.Text layout={layout} style={[styles.brand, keyboard && styles.brandCompact]} accessibilityRole="header">LabaHub</Animated.Text>
+        <Animated.Text layout={layout} style={[styles.brand, keyboard && styles.brandCompact]} accessibilityRole="header">57 Commercial Laundry</Animated.Text>
         {!keyboard ? (
           <Animated.View entering={FadeIn.duration(motion.base)} exiting={FadeOut.duration(motion.fast)} style={styles.heroText}>
             <Text style={styles.tagline}>Laba made easy.</Text>
@@ -89,7 +89,7 @@ export function SignInScreen() {
         </View>
 
         <View style={styles.signupRow}>
-          <Text style={styles.muted}>New to LabaHub?</Text>
+          <Text style={styles.muted}>New to 57 Commercial Laundry?</Text>
           <Pressable onPress={() => nav.navigate('SignUp')} accessibilityRole="link" style={styles.linkHit}>
             <Text style={styles.link}>Create an account</Text>
           </Pressable>
@@ -135,8 +135,8 @@ const styles = StyleSheet.create({
   logoBadgeCompact: { width: 40, height: 40, borderRadius: 20, marginBottom: 0 },
   logoEmoji: { fontSize: 34 },
   logoEmojiCompact: { fontSize: 22 },
-  brand: { color: colors.white, fontSize: 36, fontWeight: '800', letterSpacing: 0.5 },
-  brandCompact: { fontSize: font.xxl },
+  brand: { color: colors.white, fontSize: 32, lineHeight: 38, fontWeight: '800', letterSpacing: 0.3, textAlign: 'center' },
+  brandCompact: { fontSize: font.xxl, lineHeight: 30 },
   tagline: { color: colors.white, fontSize: font.xl, fontWeight: '700' },
   sub: { color: colors.primaryTint, fontSize: font.md, textAlign: 'center', maxWidth: 300, lineHeight: 21 },
   sheet: {

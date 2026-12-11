@@ -2,7 +2,7 @@
   "name": "labahub",
   "version": "1.0.0",
   "private": true,
-  "description": "LabaHub: mobile laundry shop management (Expo + Express + Supabase)",
+  "description": "57 Commercial Laundry: mobile laundry shop management (Expo + Express + Supabase)",
   "workspaces": [
     "shared",
     "backend",

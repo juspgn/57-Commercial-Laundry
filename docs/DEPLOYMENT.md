@@ -1,11 +1,11 @@
-# Putting LabaHub online
+# Putting 57 Commercial Laundry online
 
 On the hotspot, everything runs on one PC. Online, three pieces move to free cloud services, so phones work from anywhere on mobile data or Wi-Fi:
 
 ```
 Phone app (Android APK from EAS Build, or Expo Go)
    ├─ sign-in ───────────────► Supabase Auth
-   └─ every action ──► LabaHub API on Render ──► Supabase PostgreSQL (schema from supabase/migrations)
+   └─ every action ──► 57 Commercial Laundry API on Render ──► Supabase PostgreSQL (schema from supabase/migrations)
 ```
 
 | Piece | Service | Cost | Limits worth knowing |
@@ -25,7 +25,7 @@ Phone app (Android APK from EAS Build, or Expo Go)
 ## 1. Supabase project (you)
 
 1. Sign up at supabase.com and create a project.
-   - **Name:** LabaHub.
+   - **Name:** 57 Commercial Laundry.
    - **Region:** Southeast Asia (Singapore).
    - Set a strong **database password** and keep it in your password manager.
 2. Go to **Authentication → Sign In / Providers → Email** and turn off **Confirm email**. This is recommended for the capstone: with it on, every sign-up needs an email link, and the free mailer sends only a few emails per hour.
@@ -49,12 +49,9 @@ The script lists the five migrations and asks before applying anything. It recor
 
 ## 3. Code on GitHub (you and Claude)
 
-Render deploys from a Git repository. Git is installed and the project is already committed on this PC (branch `main`), under the author name **LabaHub Capstone Team** with a placeholder email.
+Render deploys from a Git repository. The code is on GitHub (public) at **https://github.com/juspgn/57-Commercial-Laundry**, branch `main`. Commits use the owner's GitHub no-reply address, so no personal email is published.
 
-1. On github.com, create an account, then an empty **private** repository named `labahub`. Leave "Add a README", .gitignore and license off: the repository must start empty.
-2. In GitHub **Settings → Emails**, tick **Keep my email addresses private** and copy the `…@users.noreply.github.com` address it shows.
-3. Give Claude that address and the repository's URL. Claude puts the address on the commits (replacing the placeholder) and connects the repository.
-4. You run `git push -u origin main`. The first push opens a GitHub sign-in in your browser.
+To publish later changes, commit them and run `git push`. The first push from a new PC opens a GitHub sign-in in your browser.
 
 `.gitignore` keeps out `node_modules`, `.env` files, keystores and build output.
 

@@ -1,4 +1,4 @@
-# Render Blueprint: runs the LabaHub API as a web service. See docs/DEPLOYMENT.md, step 3.
+# Render Blueprint: runs the 57 Commercial Laundry API as a web service. See docs/DEPLOYMENT.md, step 3.
 # Render asks for the two secret values (DATABASE_URL, SUPABASE_URL) when you create the Blueprint;
 # they are never stored in this file or in git.
 services:

@@ -1,4 +1,4 @@
-// Design tokens. Palette from the LabaHub UI spec: slate canvas #F8FAFC, white cards with
+// Design tokens. Palette from the 57 Commercial Laundry UI spec: slate canvas #F8FAFC, white cards with
 // #E2E8F0 borders, primary blue #2563EB, warm accent #F97316 / #D97706, emerald #16A34A for
 // Paid / Available / Completed and red #DC2626 for Unpaid / Maintenance / Low Stock.
 //

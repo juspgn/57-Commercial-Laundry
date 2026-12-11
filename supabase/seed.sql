@@ -1,5 +1,5 @@
 -- =============================================================================
--- LabaHub · Demo seed (runs after migrations on `supabase db reset`; see docs/OPERATIONS.md)
+-- 57 Commercial Laundry · Demo seed (runs after migrations on `supabase db reset`; see docs/OPERATIONS.md)
 -- NEVER load this into production: it creates accounts with a published password.
 -- Orders are created by calling the REAL RPCs (create → weigh → wash → dry → pay →
 -- complete → rate), so every sample record obeys the business rules, produces audit

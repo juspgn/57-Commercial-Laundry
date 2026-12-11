@@ -1,6 +1,6 @@
-# LabaHub operations guide
+# 57 Commercial Laundry operations guide
 
-How to configure, run, back up and recover LabaHub. Putting it online the first time (Supabase, Render, the Android APK) is covered step by step in [DEPLOYMENT.md](DEPLOYMENT.md). This guide is the reference for what happens after that.
+How to configure, run, back up and recover 57 Commercial Laundry. Putting it online the first time (Supabase, Render, the Android APK) is covered step by step in [DEPLOYMENT.md](DEPLOYMENT.md). This guide is the reference for what happens after that.
 
 **Contents**
 1. [Environment variables](#1-environment-variables)
@@ -180,7 +180,7 @@ Start every investigation with the **request ID**. Every API error carries one (
 
 | Symptom | Check | Fix |
 |---|---|---|
-| App says "Cannot reach LabaHub" | Open `https://<api>/api/v1/health` in a phone browser. | Free Render plan: wait up to a minute for it to wake. Otherwise check Render's logs. |
+| App says "Cannot reach 57 Commercial Laundry" | Open `https://<api>/api/v1/health` in a phone browser. | Free Render plan: wait up to a minute for it to wake. Otherwise check Render's logs. |
 | Health returns 500 | Render logs show a database error. | Fix `DATABASE_URL` (session pooler, `postgres.<project-ref>` user, correct password). The Supabase project may also be paused: resume it from the dashboard. |
 | Everyone is signed out or gets "Please sign in again" | `SUPABASE_URL` on Render vs the app's `EXPO_PUBLIC_SUPABASE_URL`. | Make them the same project. |
 | Many `429 RATE_LIMITED` | All phones share one hotspot or Wi-Fi IP. | Raise `RATE_LIMIT_PER_MINUTE` on Render. |
@@ -203,7 +203,7 @@ After an incident, write down the request ID, time, cause and fix in the capston
 - **Supabase pauses** a free project after a week without activity. Open the app or dashboard before demos.
 - **npm audit:** `npm audit` reports 7 moderate warnings in two chains of Expo SDK dependencies (no fix without an SDK upgrade):
   - `expo` → `@expo/fingerprint` → `minimatch`: build-time tooling that never runs on a phone.
-  - `react-native-qrcode-svg` → `react-native-svg` → `css-select` → `css-what`: in the app, but the flaw only matters when parsing untrusted CSS or SVG. LabaHub draws QR codes from the claim code and parses neither.
+  - `react-native-qrcode-svg` → `react-native-svg` → `css-select` → `css-what`: in the app, but the flaw only matters when parsing untrusted CSS or SVG. 57 Commercial Laundry draws QR codes from the claim code and parses neither.
 
   Recheck after each Expo SDK upgrade. Do not run `npm audit fix --force`: it would downgrade Expo from SDK 58 to 52 and `react-native-svg` to 10, breaking the app.
 - **Rotate secrets** (database password, `EXPO_ACCESS_TOKEN`) if they ever appear in a screenshot, chat or commit. Then update Render and `backend/.env`.

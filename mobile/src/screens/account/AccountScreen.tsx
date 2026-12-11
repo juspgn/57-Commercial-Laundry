@@ -176,7 +176,7 @@ export function AccountScreen() {
           if (await confirm({ title: 'Sign out?', confirmText: 'Sign out' })) await signOut();
         }}
       />
-      <Muted style={s.center}>LabaHub 1.0 · {config.authMode === 'demo' ? 'Demo mode' : 'Online'}</Muted>
+      <Muted style={s.center}>57 Commercial Laundry 1.0 · {config.authMode === 'demo' ? 'Demo mode' : 'Online'}</Muted>
     </FormScreen>
   );
 }
