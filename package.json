@@ -1,0 +1,25 @@
+{
+  "name": "labahub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LabaHub: mobile laundry shop management (Expo + Express + Supabase)",
+  "workspaces": [
+    "shared",
+    "backend",
+    "mobile"
+  ],
+  "scripts": {
+    "test": "npm run test -w @labahub/shared && npm run test -w @labahub/api",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:api": "npm run dev -w @labahub/api",
+    "dev:demo": "npm run demo -w @labahub/api",
+    "dev:mobile": "npm run start -w @labahub/mobile",
+    "dev:web": "npm run web -w @labahub/mobile",
+    "demo:walkthrough": "node backend/scripts/walkthrough.mjs",
+    "db:migrate": "node backend/scripts/db-migrate.mjs",
+    "db:make-admin": "node backend/scripts/db-migrate.mjs --make-admin"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

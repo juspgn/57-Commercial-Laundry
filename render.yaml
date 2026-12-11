@@ -1,0 +1,27 @@
+# Render Blueprint: runs the LabaHub API as a web service. See docs/DEPLOYMENT.md, step 3.
+# Render asks for the two secret values (DATABASE_URL, SUPABASE_URL) when you create the Blueprint;
+# they are never stored in this file or in git.
+services:
+  - type: web
+    name: labahub-api
+    runtime: node
+    region: singapore          # closest Render region to the Philippines
+    plan: free                 # sleeps after ~15 min idle; "starter" stays awake
+    # Installs only the API and the shared package (not the Expo app), including the build tools.
+    buildCommand: npm ci --include=dev --workspace @labahub/shared --workspace @labahub/api && npm run build --workspace @labahub/api
+    startCommand: npm start --workspace @labahub/api
+    healthCheckPath: /api/v1/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: AUTH_MODE
+        value: supabase
+      - key: LOG_LEVEL
+        value: info
+      - key: DATABASE_URL       # Supabase > Connect > Session pooler (port 5432), with your database password
+        sync: false
+      - key: SUPABASE_URL       # Supabase > Project Settings > API > Project URL
+        sync: false

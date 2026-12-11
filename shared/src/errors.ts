@@ -1,0 +1,72 @@
+// Error codes raised by the database RPCs (RAISE EXCEPTION '<CODE>') and the API.
+// The API turns them into { error: { code, message, fields? } } with the HTTP status below.
+export const ERROR_CODES = {
+  BAD_REQUEST: 400,
+  VALIDATION_ERROR: 422,
+  UNAUTHENTICATED: 401,
+  FORBIDDEN: 403,
+  NOT_FOUND: 404,
+  ORDER_NOT_FOUND: 404,
+  PAYMENT_NOT_FOUND: 404,
+  MACHINE_NOT_FOUND: 404,
+  SUPPLY_NOT_FOUND: 404,
+  SERVICE_NOT_FOUND: 404,
+  PROMO_NOT_FOUND: 404,
+  CUSTOMER_NOT_FOUND: 404,
+  ADDRESS_NOT_FOUND: 404,
+  USER_NOT_FOUND: 404,
+  ADDRESS_REQUIRED: 422,
+  INVALID_WALLET_NUMBER: 422,
+  INVALID_REFERENCE: 422,
+  INVALID_POINTS: 422,
+  POINTS_ACCOUNT_REQUIRED: 422,
+  PROMO_INVALID: 422,
+  PROMO_EXPIRED: 422,
+  PROMO_NOT_STARTED: 422,
+  PROMO_WRONG_DAY: 422,
+  PROMO_USED_UP: 422,
+  PROMO_MIN_SUBTOTAL: 422,
+  PROMO_FIRST_ORDER_ONLY: 422,
+  PROMO_ACCOUNT_REQUIRED: 422,
+  INSUFFICIENT_POINTS: 409,
+  POINTS_EXCEED_BILL: 422,
+  OVERPAYMENT: 422,
+  REFUND_EXCEEDS_CREDIT: 422,
+  WEIGHT_REQUIRED: 409,
+  WEIGHT_LOCKED: 409,
+  INVALID_TRANSITION: 409,
+  STALE_STATUS: 409,
+  UNPAID_BALANCE: 409,
+  PAYMENT_PENDING_REVIEW: 409,
+  PAYMENT_ALREADY_REVIEWED: 409,
+  NO_WASHER_AVAILABLE: 409,
+  NO_DRYER_AVAILABLE: 409,
+  MACHINE_IN_USE: 409,
+  HAS_PAYMENTS: 409,
+  ORDER_CLOSED: 409,
+  ORDER_NOT_COMPLETED: 409,
+  FEEDBACK_EXISTS: 409,
+  CANNOT_CHANGE_OWN_ROLE: 409,
+  DUPLICATE_REFERENCE: 409,
+  DUPLICATE_PROMO: 409,
+  DUPLICATE_SUPPLY: 409,
+  DUPLICATE_SERVICE: 409,
+  DUPLICATE_MOBILE: 409,
+  IDEMPOTENCY_KEY_REUSED: 422,
+  IDEMPOTENCY_IN_PROGRESS: 409,
+  RATE_LIMITED: 429,
+  INTERNAL_ERROR: 500,
+  SERVICE_UNAVAILABLE: 503,
+} as const;
+
+export type ErrorCode = keyof typeof ERROR_CODES;
+
+export const isErrorCode = (value: string): value is ErrorCode =>
+  Object.prototype.hasOwnProperty.call(ERROR_CODES, value);
+
+export interface ApiErrorBody {
+  error: { code: ErrorCode; message: string; fields?: Record<string, string>; request_id?: string };
+}
+
+/** Errors worth retrying automatically (network blips, cold starts); business errors are not. */
+export const isRetryableStatus = (status: number): boolean => status === 408 || status === 429 || status >= 500;
