@@ -49,13 +49,14 @@ The script lists the five migrations and asks before applying anything. It recor
 
 ## 3. Code on GitHub (you and Claude)
 
-Render deploys from a Git repository.
+Render deploys from a Git repository. Git is installed and the project is already committed on this PC (branch `main`), under the author name **LabaHub Capstone Team** with a placeholder email.
 
-1. Install Git for Windows.
-2. On github.com, create an empty **private** repository named `labahub`.
-3. Claude commits the project locally. You run `git push`, which opens a GitHub sign-in in your browser.
+1. On github.com, create an account, then an empty **private** repository named `labahub`. Leave "Add a README", .gitignore and license off: the repository must start empty.
+2. In GitHub **Settings → Emails**, tick **Keep my email addresses private** and copy the `…@users.noreply.github.com` address it shows.
+3. Give Claude that address and the repository's URL. Claude puts the address on the commits (replacing the placeholder) and connects the repository.
+4. You run `git push -u origin main`. The first push opens a GitHub sign-in in your browser.
 
-`.gitignore` already keeps out `node_modules`, `.env` files, keystores and build output.
+`.gitignore` keeps out `node_modules`, `.env` files, keystores and build output.
 
 ## 4. API on Render (you)
 
